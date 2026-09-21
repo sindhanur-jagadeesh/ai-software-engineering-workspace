@@ -1,3 +1,4 @@
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Project
@@ -26,3 +27,15 @@ class ProjectRepository:
         db.refresh(project)
 
         return project
+
+    def get_projects(self, db: Session):
+        statement = select(Project)
+        result = db.execute(statement)
+
+        return result.scalars().all()
+
+    def get_project_by_id(self, db: Session, project_id: int):
+        statement = select(Project).where(Project.id == project_id)
+        result = db.execute(statement)
+
+        return result.scalar_one_or_none()

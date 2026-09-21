@@ -1,3 +1,5 @@
+from fastapi import HTTPException
+
 from sqlalchemy.orm import Session
 
 from app.repositories.project_repository import ProjectRepository
@@ -9,7 +11,9 @@ class ProjectService:
         self.project_repository = ProjectRepository()
 
     def get_test_message(self):
-        return self.project_repository.get_test_message()
+        return {
+            "message": "Project service is working"
+        }
 
     def create_project(
         self,
@@ -22,3 +26,20 @@ class ProjectService:
             name=name,
             description=description
         )
+
+    def get_projects(self, db: Session):
+        return self.project_repository.get_projects(db)
+
+    def get_project_by_id(self, db: Session, project_id: int):
+        project = self.project_repository.get_project_by_id(
+            db=db,
+            project_id=project_id
+        )
+
+        if project is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Project not found"
+            )
+
+        return project

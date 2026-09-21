@@ -26,3 +26,21 @@ def create_project(
         name=project_data.name,
         description=project_data.description
     )
+
+
+@router.get("/projects", response_model=list[ProjectResponse])
+def get_projects(
+    db: Session = Depends(get_db)
+):
+    return project_service.get_projects(db)
+
+
+@router.get("/projects/{project_id}", response_model=ProjectResponse)
+def get_project_by_id(
+    project_id: int,
+    db: Session = Depends(get_db)
+):
+    return project_service.get_project_by_id(
+        db=db,
+        project_id=project_id
+    )

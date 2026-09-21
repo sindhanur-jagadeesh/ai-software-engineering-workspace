@@ -1,5 +1,10 @@
 import pytest
 
+from fastapi.testclient import TestClient
+
+from app.database import get_db
+from app.main import app
+
 from app.tests.test_database import TestSessionLocal, create_test_tables
 
 
@@ -23,3 +28,16 @@ def db_session():
             cleanup_db.commit()
         finally:
             cleanup_db.close()
+
+
+@pytest.fixture
+def client(db_session):
+    def override_get_db():
+        yield db_session
+
+    app.dependency_overrides[get_db] = override_get_db
+
+    with TestClient(app) as test_client:
+        yield test_client
+
+    app.dependency_overrides.clear()

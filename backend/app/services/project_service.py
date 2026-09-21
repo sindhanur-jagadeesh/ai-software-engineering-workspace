@@ -65,3 +65,17 @@ class ProjectService:
             )
 
         return project
+
+    def delete_project(self, db: Session, project_id: int):
+        project = self.project_repository.delete_project(
+            db=db,
+            project_id=project_id
+        )
+
+        if project is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Project not found"
+            )
+
+        return project

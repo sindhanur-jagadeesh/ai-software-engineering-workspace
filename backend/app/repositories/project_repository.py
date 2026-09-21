@@ -62,3 +62,17 @@ class ProjectRepository:
         db.refresh(project)
 
         return project
+
+    def delete_project(self, db: Session, project_id: int):
+        project = self.get_project_by_id(
+            db=db,
+            project_id=project_id
+        )
+
+        if project is None:
+            return None
+
+        db.delete(project)
+        db.commit()
+
+        return project

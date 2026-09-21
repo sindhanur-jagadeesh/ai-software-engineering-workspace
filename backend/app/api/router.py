@@ -57,3 +57,13 @@ def update_project(
         name=project_data.name,
         description=project_data.description
     )
+
+@router.delete("/projects/{project_id}", response_model=ProjectResponse)
+def delete_project(
+    project_id: int,
+    db: Session = Depends(get_db)
+):
+    return project_service.delete_project(
+        db=db,
+        project_id=project_id
+    )

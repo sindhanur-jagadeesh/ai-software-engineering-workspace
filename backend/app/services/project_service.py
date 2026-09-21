@@ -43,3 +43,25 @@ class ProjectService:
             )
 
         return project
+
+    def update_project(
+        self,
+        db: Session,
+        project_id: int,
+        name: str,
+        description: str | None = None
+    ):
+        project = self.project_repository.update_project(
+            db=db,
+            project_id=project_id,
+            name=name,
+            description=description
+        )
+
+        if project is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Project not found"
+            )
+
+        return project

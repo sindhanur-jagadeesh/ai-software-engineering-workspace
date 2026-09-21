@@ -39,3 +39,26 @@ class ProjectRepository:
         result = db.execute(statement)
 
         return result.scalar_one_or_none()
+    
+    def update_project(
+        self,
+        db: Session,
+        project_id: int,
+        name: str,
+        description: str | None = None
+    ):
+        project = self.get_project_by_id(
+            db=db,
+            project_id=project_id
+        )
+
+        if project is None:
+            return None
+
+        project.name = name
+        project.description = description
+
+        db.commit()
+        db.refresh(project)
+
+        return project

@@ -44,3 +44,16 @@ def get_project_by_id(
         db=db,
         project_id=project_id
     )
+
+@router.put("/projects/{project_id}", response_model=ProjectResponse)
+def update_project(
+    project_id: int,
+    project_data: ProjectCreate,
+    db: Session = Depends(get_db)
+):
+    return project_service.update_project(
+        db=db,
+        project_id=project_id,
+        name=project_data.name,
+        description=project_data.description
+    )

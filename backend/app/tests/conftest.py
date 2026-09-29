@@ -22,8 +22,9 @@ def db_session():
         cleanup_db = TestSessionLocal()
 
         try:
-            from app.models import Project
+            from app.models import Project, Repository
 
+            cleanup_db.query(Repository).delete()
             cleanup_db.query(Project).delete()
             cleanup_db.commit()
         finally:

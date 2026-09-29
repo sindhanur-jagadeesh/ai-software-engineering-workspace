@@ -2,19 +2,26 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.api.project_schema import ProjectCreate, ProjectResponse
+from app.api.repository_schema import RepositoryCreate, RepositoryResponse
 from app.database import get_db
 from app.services.project_service import ProjectService
+from app.services.repository_service import RepositoryService
 
 
 router = APIRouter()
 
 project_service = ProjectService()
+repository_service = RepositoryService()
 
 
 @router.get("/api-test")
 def api_test():
     return project_service.get_test_message()
 
+
+# -------------------------
+# Project API
+# -------------------------
 
 @router.post("/projects", response_model=ProjectResponse)
 def create_project(
@@ -45,6 +52,7 @@ def get_project_by_id(
         project_id=project_id
     )
 
+
 @router.put("/projects/{project_id}", response_model=ProjectResponse)
 def update_project(
     project_id: int,
@@ -58,6 +66,7 @@ def update_project(
         description=project_data.description
     )
 
+
 @router.delete("/projects/{project_id}", response_model=ProjectResponse)
 def delete_project(
     project_id: int,
@@ -66,4 +75,92 @@ def delete_project(
     return project_service.delete_project(
         db=db,
         project_id=project_id
+    )
+
+
+# -------------------------
+# Repository API
+# -------------------------
+
+@router.post(
+    "/projects/{project_id}/repositories",
+    response_model=RepositoryResponse
+)
+def create_repository(
+    project_id: int,
+    repository_data: RepositoryCreate,
+    db: Session = Depends(get_db)
+):
+    return repository_service.create_repository(
+        db=db,
+        project_id=project_id,
+        name=repository_data.name,
+        url=repository_data.url,
+        branch=repository_data.branch
+    )
+
+
+@router.get(
+    "/projects/{project_id}/repositories",
+    response_model=list[RepositoryResponse]
+)
+def get_repositories(
+    project_id: int,
+    db: Session = Depends(get_db)
+):
+    return repository_service.get_repositories(
+        db=db,
+        project_id=project_id
+    )
+
+
+@router.get(
+    "/projects/{project_id}/repositories/{repository_id}",
+    response_model=RepositoryResponse
+)
+def get_repository_by_id(
+    project_id: int,
+    repository_id: int,
+    db: Session = Depends(get_db)
+):
+    return repository_service.get_repository_by_id(
+        db=db,
+        project_id=project_id,
+        repository_id=repository_id
+    )
+
+
+@router.put(
+    "/projects/{project_id}/repositories/{repository_id}",
+    response_model=RepositoryResponse
+)
+def update_repository(
+    project_id: int,
+    repository_id: int,
+    repository_data: RepositoryCreate,
+    db: Session = Depends(get_db)
+):
+    return repository_service.update_repository(
+        db=db,
+        project_id=project_id,
+        repository_id=repository_id,
+        name=repository_data.name,
+        url=repository_data.url,
+        branch=repository_data.branch
+    )
+
+
+@router.delete(
+    "/projects/{project_id}/repositories/{repository_id}",
+    response_model=RepositoryResponse
+)
+def delete_repository(
+    project_id: int,
+    repository_id: int,
+    db: Session = Depends(get_db)
+):
+    return repository_service.delete_repository(
+        db=db,
+        project_id=project_id,
+        repository_id=repository_id
     )

@@ -5,7 +5,7 @@ from app.repository_processing.repository_processor import (
 )
 
 
-def test_process_repository_extracts_file_metadata_and_python_structure(
+def test_process_repository_extracts_file_metadata_language_content_and_python_structure(
     tmp_path,
     monkeypatch
 ):
@@ -16,21 +16,31 @@ def test_process_repository_extracts_file_metadata_and_python_structure(
 
     python_file = repository_path / "main.py"
 
-    python_file.write_text(
+    python_content = (
         "import os\n"
         "\n"
         "class User:\n"
         "    pass\n"
         "\n"
         "def hello(name):\n"
-        "    return f'Hello {name}'\n",
+        "    return f'Hello {name}'\n"
+    )
+
+    python_file.write_text(
+        python_content,
         encoding="utf-8"
     )
 
     readme_file = repository_path / "README.md"
 
+    readme_content = (
+        "# Sample Repository\n"
+        "\n"
+        "This is a sample repository.\n"
+    )
+
     readme_file.write_text(
-        "# Sample Repository\n",
+        readme_content,
         encoding="utf-8"
     )
 
@@ -66,6 +76,8 @@ def test_process_repository_extracts_file_metadata_and_python_structure(
 
     assert python_file_data["language"] == "Python"
 
+    assert python_file_data["content"] == python_content
+
     assert len(
         python_file_data["functions"]
     ) == 1
@@ -83,6 +95,8 @@ def test_process_repository_extracts_file_metadata_and_python_structure(
     ) == 1
 
     assert readme_file_data["language"] == "Unknown"
+
+    assert readme_file_data["content"] == readme_content
 
     assert "functions" not in readme_file_data
 
@@ -102,17 +116,25 @@ def test_process_repository_extracts_multiple_python_files(
 
     main_file = repository_path / "main.py"
 
-    main_file.write_text(
+    main_content = (
         "def main():\n"
-        "    return 'main'\n",
+        "    return 'main'\n"
+    )
+
+    main_file.write_text(
+        main_content,
         encoding="utf-8"
     )
 
     utils_file = repository_path / "utils.py"
 
-    utils_file.write_text(
+    utils_content = (
         "def add(a, b):\n"
-        "    return a + b\n",
+        "    return a + b\n"
+    )
+
+    utils_file.write_text(
+        utils_content,
         encoding="utf-8"
     )
 
@@ -146,7 +168,11 @@ def test_process_repository_extracts_multiple_python_files(
 
     assert main_file_data["language"] == "Python"
 
+    assert main_file_data["content"] == main_content
+
     assert utils_file_data["language"] == "Python"
+
+    assert utils_file_data["content"] == utils_content
 
     assert len(
         main_file_data["functions"]

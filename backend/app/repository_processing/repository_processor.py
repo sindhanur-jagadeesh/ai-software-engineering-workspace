@@ -1,6 +1,7 @@
 from app.repository_processing.repository_acquirer import RepositoryAcquirer
 from app.repository_processing.file_scanner import FileScanner
 from app.repository_processing.file_metadata import FileMetadataExtractor
+from app.repository_processing.file_content import FileContentReader
 from app.repository_processing.code_parser import CodeParser
 from app.repository_processing.code_structure import CodeStructureExtractor
 from app.repository_processing.language_detector import LanguageDetector
@@ -16,6 +17,8 @@ class RepositoryProcessor:
         self.file_scanner = FileScanner()
 
         self.file_metadata_extractor = FileMetadataExtractor()
+
+        self.file_content_reader = FileContentReader()
 
         self.code_parser = CodeParser()
 
@@ -46,9 +49,14 @@ class RepositoryProcessor:
                 file_path
             )
 
+            content = self.file_content_reader.read(
+                file_path
+            )
+
             file_data = {
                 "metadata": metadata,
-                "language": language
+                "language": language,
+                "content": content
             }
 
             if language == "Python":

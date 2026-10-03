@@ -5,7 +5,7 @@ from app.repository_processing.repository_processor import (
 )
 
 
-def test_process_repository_extracts_file_metadata_language_content_and_python_structure(
+def test_process_repository_extracts_file_metadata_language_content_chunks_and_python_structure(
     tmp_path,
     monkeypatch
 ):
@@ -79,6 +79,18 @@ def test_process_repository_extracts_file_metadata_language_content_and_python_s
     assert python_file_data["content"] == python_content
 
     assert len(
+        python_file_data["chunks"]
+    ) == 1
+
+    assert python_file_data["chunks"][0].file_path == python_file
+
+    assert python_file_data["chunks"][0].content == python_content
+
+    assert python_file_data["chunks"][0].start_line == 1
+
+    assert python_file_data["chunks"][0].end_line == 7
+
+    assert len(
         python_file_data["functions"]
     ) == 1
 
@@ -97,6 +109,18 @@ def test_process_repository_extracts_file_metadata_language_content_and_python_s
     assert readme_file_data["language"] == "Unknown"
 
     assert readme_file_data["content"] == readme_content
+
+    assert len(
+        readme_file_data["chunks"]
+    ) == 1
+
+    assert readme_file_data["chunks"][0].file_path == readme_file
+
+    assert readme_file_data["chunks"][0].content == readme_content
+
+    assert readme_file_data["chunks"][0].start_line == 1
+
+    assert readme_file_data["chunks"][0].end_line == 3
 
     assert "functions" not in readme_file_data
 
@@ -170,9 +194,29 @@ def test_process_repository_extracts_multiple_python_files(
 
     assert main_file_data["content"] == main_content
 
+    assert len(
+        main_file_data["chunks"]
+    ) == 1
+
+    assert main_file_data["chunks"][0].content == main_content
+
+    assert main_file_data["chunks"][0].start_line == 1
+
+    assert main_file_data["chunks"][0].end_line == 2
+
     assert utils_file_data["language"] == "Python"
 
     assert utils_file_data["content"] == utils_content
+
+    assert len(
+        utils_file_data["chunks"]
+    ) == 1
+
+    assert utils_file_data["chunks"][0].content == utils_content
+
+    assert utils_file_data["chunks"][0].start_line == 1
+
+    assert utils_file_data["chunks"][0].end_line == 2
 
     assert len(
         main_file_data["functions"]

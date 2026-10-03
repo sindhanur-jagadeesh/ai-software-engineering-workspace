@@ -8,6 +8,7 @@ from app.repository_processing.language_detector import LanguageDetector
 from app.repository_processing.repository_structure import (
     RepositoryStructureExtractor
 )
+from app.repository_processing.code_chunker import CodeChunker
 
 
 class RepositoryProcessor:
@@ -32,6 +33,8 @@ class RepositoryProcessor:
         self.repository_structure_extractor = (
             RepositoryStructureExtractor()
         )
+
+        self.code_chunker = CodeChunker()
 
     def process_repository(self, repository_url: str):
 
@@ -60,10 +63,16 @@ class RepositoryProcessor:
                 file_path
             )
 
+            chunks = self.code_chunker.chunk(
+                file_path=file_path,
+                content=content
+            )
+
             file_data = {
                 "metadata": metadata,
                 "language": language,
-                "content": content
+                "content": content,
+                "chunks": chunks
             }
 
             if language == "Python":

@@ -5,6 +5,9 @@ from app.repository_processing.file_content import FileContentReader
 from app.repository_processing.code_parser import CodeParser
 from app.repository_processing.code_structure import CodeStructureExtractor
 from app.repository_processing.language_detector import LanguageDetector
+from app.repository_processing.repository_structure import (
+    RepositoryStructureExtractor
+)
 
 
 class RepositoryProcessor:
@@ -25,6 +28,10 @@ class RepositoryProcessor:
         self.code_structure_extractor = CodeStructureExtractor()
 
         self.language_detector = LanguageDetector()
+
+        self.repository_structure_extractor = (
+            RepositoryStructureExtractor()
+        )
 
     def process_repository(self, repository_url: str):
 
@@ -87,7 +94,14 @@ class RepositoryProcessor:
                 file_data
             )
 
+        repository_structure = (
+            self.repository_structure_extractor.extract(
+                processed_files
+            )
+        )
+
         return {
             "repository_path": repository_path,
-            "files": processed_files
+            "files": processed_files,
+            "structure": repository_structure
         }

@@ -9,6 +9,7 @@ from app.repository_processing.repository_structure import (
     RepositoryStructureExtractor
 )
 from app.repository_processing.code_chunker import CodeChunker
+from app.indexing.code_document_builder import CodeDocumentBuilder
 
 
 class RepositoryProcessor:
@@ -35,6 +36,8 @@ class RepositoryProcessor:
         )
 
         self.code_chunker = CodeChunker()
+
+        self.code_document_builder = CodeDocumentBuilder()
 
     def process_repository(self, repository_url: str):
 
@@ -68,11 +71,23 @@ class RepositoryProcessor:
                 content=content
             )
 
+            documents = []
+
+            for chunk in chunks:
+                documents.append(
+                    self.code_document_builder.build(
+                        chunk=chunk,
+                        relative_path=str(metadata.relative_path),
+                        language=language
+                    )
+                )
+
             file_data = {
                 "metadata": metadata,
                 "language": language,
                 "content": content,
-                "chunks": chunks
+                "chunks": chunks,
+                "documents": documents
             }
 
             if language == "Python":

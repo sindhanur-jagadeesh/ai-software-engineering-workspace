@@ -90,6 +90,25 @@ def test_process_repository_extracts_file_metadata_language_content_chunks_and_p
 
     assert python_file_data["chunks"][0].end_line == 7
 
+
+    assert len(
+        python_file_data["documents"]
+    ) == 1
+
+    python_document = python_file_data["documents"][0]
+
+    assert python_document.file_path == python_file
+
+    assert python_document.relative_path == "main.py"
+
+    assert python_document.language == "Python"
+
+    assert python_document.content == python_content
+
+    assert python_document.start_line == 1
+
+    assert python_document.end_line == 7
+
     assert len(
         python_file_data["functions"]
     ) == 1
@@ -121,6 +140,24 @@ def test_process_repository_extracts_file_metadata_language_content_chunks_and_p
     assert readme_file_data["chunks"][0].start_line == 1
 
     assert readme_file_data["chunks"][0].end_line == 3
+
+    assert len(
+        readme_file_data["documents"]
+    ) == 1
+
+    readme_document = readme_file_data["documents"][0]
+
+    assert readme_document.file_path == readme_file
+
+    assert readme_document.relative_path == "README.md"
+
+    assert readme_document.language == "Unknown"
+
+    assert readme_document.content == readme_content
+
+    assert readme_document.start_line == 1
+
+    assert readme_document.end_line == 3
 
     assert "functions" not in readme_file_data
 
@@ -217,6 +254,43 @@ def test_process_repository_extracts_multiple_python_files(
     assert utils_file_data["chunks"][0].start_line == 1
 
     assert utils_file_data["chunks"][0].end_line == 2
+
+    assert len(
+        main_file_data["documents"]
+    ) == 1
+
+    main_document = main_file_data["documents"][0]
+
+    assert main_document.file_path == main_file
+
+    assert main_document.relative_path == "main.py"
+
+    assert main_document.language == "Python"
+
+    assert main_document.content == main_content
+
+    assert main_document.start_line == 1
+
+    assert main_document.end_line == 2
+
+
+    assert len(
+        utils_file_data["documents"]
+    ) == 1
+
+    utils_document = utils_file_data["documents"][0]
+
+    assert utils_document.file_path == utils_file
+
+    assert utils_document.relative_path == "utils.py"
+
+    assert utils_document.language == "Python"
+
+    assert utils_document.content == utils_content
+
+    assert utils_document.start_line == 1
+
+    assert utils_document.end_line == 2
 
     assert len(
         main_file_data["functions"]

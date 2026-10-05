@@ -10,6 +10,9 @@ from app.repository_processing.repository_structure import (
 )
 from app.repository_processing.code_chunker import CodeChunker
 from app.indexing.code_document_builder import CodeDocumentBuilder
+from app.indexing.indexable_document_builder import (
+    IndexableDocumentBuilder
+)
 
 
 class RepositoryProcessor:
@@ -38,6 +41,8 @@ class RepositoryProcessor:
         self.code_chunker = CodeChunker()
 
         self.code_document_builder = CodeDocumentBuilder()
+
+        self.indexable_document_builder = IndexableDocumentBuilder()
 
     def process_repository(self, repository_url: str):
 
@@ -82,12 +87,22 @@ class RepositoryProcessor:
                     )
                 )
 
+            indexable_documents = []
+
+            for document in documents:
+                indexable_documents.append(
+                    self.indexable_document_builder.build(
+                        document
+                    )
+                )
+
             file_data = {
                 "metadata": metadata,
                 "language": language,
                 "content": content,
                 "chunks": chunks,
-                "documents": documents
+                "documents": documents,
+                "indexable_documents": indexable_documents,
             }
 
             if language == "Python":

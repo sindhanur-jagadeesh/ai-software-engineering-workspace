@@ -1,0 +1,55 @@
+from pathlib import Path
+
+from app.indexing.code_document import CodeDocument
+from app.indexing.indexable_document_builder import (
+    IndexableDocumentBuilder
+)
+
+
+def test_indexable_document_builder():
+    document = CodeDocument(
+        file_path=Path("main.py"),
+        relative_path="main.py",
+        language="Python",
+        content="print('hello')\n",
+        start_line=1,
+        end_line=1
+    )
+
+    builder = IndexableDocumentBuilder()
+
+    result = builder.build(document)
+
+    assert result.document_id == "main.py:1-1"
+    assert result.content == "print('hello')\n"
+    assert result.relative_path == "main.py"
+    assert result.language == "Python"
+    assert result.start_line == 1
+    assert result.end_line == 1
+
+
+def test_indexable_document_builder_creates_unique_document_ids():
+    builder = IndexableDocumentBuilder()
+
+    first_document = CodeDocument(
+        file_path=Path("main.py"),
+        relative_path="main.py",
+        language="Python",
+        content="print('first')\n",
+        start_line=1,
+        end_line=10
+    )
+
+    second_document = CodeDocument(
+        file_path=Path("main.py"),
+        relative_path="main.py",
+        language="Python",
+        content="print('second')\n",
+        start_line=11,
+        end_line=20
+    )
+
+    first_result = builder.build(first_document)
+    second_result = builder.build(second_document)
+
+    assert first_result.document_id != second_result.document_id

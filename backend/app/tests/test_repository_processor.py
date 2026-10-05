@@ -97,6 +97,26 @@ def test_process_repository_extracts_file_metadata_language_content_chunks_and_p
 
     python_document = python_file_data["documents"][0]
 
+    assert len(
+        python_file_data["indexable_documents"]
+    ) == 1
+
+    indexable_document = (
+        python_file_data["indexable_documents"][0]
+    )
+
+    assert indexable_document.document_id == "main.py:1-7"
+
+    assert indexable_document.content == python_content
+
+    assert indexable_document.relative_path == "main.py"
+
+    assert indexable_document.language == "Python"
+
+    assert indexable_document.start_line == 1
+
+    assert indexable_document.end_line == 7
+
     assert python_document.file_path == python_file
 
     assert python_document.relative_path == "main.py"
@@ -303,3 +323,77 @@ def test_process_repository_extracts_multiple_python_files(
     ) == 1
 
     assert utils_file_data["functions"][0].name == "add"
+
+
+
+def test_process_repository_creates_indexable_documents_for_multiple_chunks(
+    tmp_path
+):
+    repository_path = tmp_path / "sample-repository"
+    repository_path.mkdir()
+
+    python_file = repository_path / "main.py"
+
+    python_content = "\n".join(
+        f"print({number})"
+        for number in range(1, 121)
+    )
+
+    python_file.write_text(
+        python_content
+    )
+
+    processor = RepositoryProcessor(
+        workspace_root=tmp_path / "workspace"
+    )
+
+    processor.repository_acquirer.acquire = (
+        lambda repository_url: repository_path
+    )
+
+    result = processor.process_repository(
+        "https://github.com/example/sample-repository.git"
+    )
+
+    file_data = result["files"][0]
+
+    indexable_documents = (
+        file_data["indexable_documents"]
+    )
+
+    assert len(indexable_documents) == 3
+
+    assert indexable_documents[0].content == (
+        "\n".join(
+            f"print({number})"
+            for number in range(1, 51)
+        )
+        + "\n"
+    )
+
+    assert indexable_documents[1].content == (
+        "\n".join(
+            f"print({number})"
+            for number in range(51, 101)
+        )
+        + "\n"
+    )
+
+    assert indexable_documents[2].content == (
+        "\n".join(
+            f"print({number})"
+            for number in range(101, 121)
+        )
+    )
+
+    assert indexable_documents[0].document_id == (
+        "main.py:1-50"
+    )
+
+    assert indexable_documents[1].document_id == (
+        "main.py:51-100"
+    )
+
+    assert indexable_documents[2].document_id == (
+        "main.py:101-120"
+    )

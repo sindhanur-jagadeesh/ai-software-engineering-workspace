@@ -53,3 +53,30 @@ def test_indexable_document_builder_creates_unique_document_ids():
     second_result = builder.build(second_document)
 
     assert first_result.document_id != second_result.document_id
+
+
+def test_indexable_document_builder_creates_unique_ids_for_different_files():
+    builder = IndexableDocumentBuilder()
+
+    first_document = CodeDocument(
+        file_path=Path("main.py"),
+        relative_path="main.py",
+        language="Python",
+        content="print('hello')\n",
+        start_line=1,
+        end_line=10
+    )
+
+    second_document = CodeDocument(
+        file_path=Path("utils.py"),
+        relative_path="utils.py",
+        language="Python",
+        content="print('world')\n",
+        start_line=1,
+        end_line=10
+    )
+
+    first_result = builder.build(first_document)
+    second_result = builder.build(second_document)
+
+    assert first_result.document_id != second_result.document_id

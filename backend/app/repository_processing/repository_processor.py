@@ -56,6 +56,8 @@ class RepositoryProcessor:
 
         processed_files = []
 
+        indexable_documents = []
+
         for file_path in files:
 
             metadata = self.file_metadata_extractor.extract(
@@ -87,14 +89,18 @@ class RepositoryProcessor:
                     )
                 )
 
-            indexable_documents = []
+            file_indexable_documents = []
 
             for document in documents:
-                indexable_documents.append(
+                file_indexable_documents.append(
                     self.indexable_document_builder.build(
                         document
                     )
                 )
+
+            indexable_documents.extend(
+                file_indexable_documents
+            )
 
             file_data = {
                 "metadata": metadata,
@@ -102,7 +108,7 @@ class RepositoryProcessor:
                 "content": content,
                 "chunks": chunks,
                 "documents": documents,
-                "indexable_documents": indexable_documents,
+                "indexable_documents": file_indexable_documents,
             }
 
             if language == "Python":
@@ -142,5 +148,6 @@ class RepositoryProcessor:
         return {
             "repository_path": repository_path,
             "files": processed_files,
-            "structure": repository_structure
+            "structure": repository_structure,
+            "indexable_documents": indexable_documents
         }

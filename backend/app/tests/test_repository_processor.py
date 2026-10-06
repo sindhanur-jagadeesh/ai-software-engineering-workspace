@@ -397,3 +397,48 @@ def test_process_repository_creates_indexable_documents_for_multiple_chunks(
     assert indexable_documents[2].document_id == (
         "main.py:101-120"
     )
+
+
+def test_process_repository_returns_repository_level_indexable_documents(
+    tmp_path
+):
+    repository_path = tmp_path / "sample-repository"
+    repository_path.mkdir()
+
+    main_file = repository_path / "main.py"
+
+    main_file.write_text(
+        "print('main')\n",
+        encoding="utf-8"
+    )
+
+    utils_file = repository_path / "utils.py"
+
+    utils_file.write_text(
+        "print('utils')\n",
+        encoding="utf-8"
+    )
+
+    processor = RepositoryProcessor(
+        workspace_root=tmp_path / "workspace"
+    )
+
+    processor.repository_acquirer.acquire = (
+        lambda repository_url: repository_path
+    )
+
+    result = processor.process_repository(
+        "https://github.com/example/sample-repository.git"
+    )
+
+    assert len(
+        result["indexable_documents"]
+    ) == 2
+
+    assert {
+        document.document_id
+        for document in result["indexable_documents"]
+    } == {
+        "main.py:1-1",
+        "utils.py:1-1"
+    }

@@ -13,7 +13,9 @@ from app.indexing.code_document_builder import CodeDocumentBuilder
 from app.indexing.indexable_document_builder import (
     IndexableDocumentBuilder
 )
-
+from app.indexing.indexable_document_collection_validator import (
+    IndexableDocumentCollectionValidator
+)
 
 class RepositoryProcessor:
 
@@ -43,6 +45,10 @@ class RepositoryProcessor:
         self.code_document_builder = CodeDocumentBuilder()
 
         self.indexable_document_builder = IndexableDocumentBuilder()
+
+        self.indexable_document_collection_validator = (
+            IndexableDocumentCollectionValidator()
+        )
 
     def process_repository(self, repository_url: str):
 
@@ -143,6 +149,10 @@ class RepositoryProcessor:
             self.repository_structure_extractor.extract(
                 processed_files
             )
+        )
+
+        self.indexable_document_collection_validator.validate(
+            indexable_documents
         )
 
         return {

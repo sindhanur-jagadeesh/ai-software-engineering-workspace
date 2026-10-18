@@ -1,3 +1,4 @@
+import pytest
 from pathlib import Path
 import subprocess
 
@@ -72,3 +73,22 @@ def test_repository_acquirer_clones_local_repository(tmp_path):
     assert (
         repository_path / "README.md"
     ).read_text(encoding="utf-8") == "# Test Repository\n"
+
+
+
+def test_repository_acquirer_rejects_existing_destination(tmp_path):
+    source_repository = tmp_path / "source_repository"
+    workspace_root = tmp_path / "workspace"
+    destination = workspace_root / "source_repository"
+
+    source_repository.mkdir()
+    destination.mkdir(parents=True)
+
+    acquirer = RepositoryAcquirer(
+        workspace_root=workspace_root
+    )
+
+    with pytest.raises(FileExistsError):
+        acquirer.acquire(
+            repository_url=str(source_repository)
+        )

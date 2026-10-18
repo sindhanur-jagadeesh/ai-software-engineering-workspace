@@ -18,10 +18,17 @@ class RepositoryAcquirer:
 
         repository_path = self.workspace_root / repository_name
 
+        if repository_path.exists():
+            raise FileExistsError(
+                f"Repository destination already exists: {repository_path}"
+            )
+
         self.workspace_root.mkdir(
             parents=True,
             exist_ok=True
         )
+
+    # Keep the existing subprocess.run(...) and return logic here.
 
         subprocess.run(
             [

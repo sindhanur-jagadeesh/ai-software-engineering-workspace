@@ -80,3 +80,65 @@ def test_indexable_document_builder_creates_unique_ids_for_different_files():
     second_result = builder.build(second_document)
 
     assert first_result.document_id != second_result.document_id
+
+
+
+
+import pytest
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("relative_path", ""),
+        ("language", ""),
+        ("content", ""),
+    ],
+)
+def test_indexable_document_builder_rejects_empty_required_fields(
+    field,
+    value
+):
+    document_data = {
+        "file_path": Path("main.py"),
+        "relative_path": "main.py",
+        "language": "Python",
+        "content": "print('hello')\n",
+        "start_line": 1,
+        "end_line": 1,
+    }
+
+    document_data[field] = value
+    document = CodeDocument(**document_data)
+
+    builder = IndexableDocumentBuilder()
+
+    with pytest.raises(ValueError):
+        builder.build(document)
+
+
+@pytest.mark.parametrize(
+    ("start_line", "end_line"),
+    [
+        (0, 1),
+        (-1, 1),
+        (5, 4),
+    ],
+)
+def test_indexable_document_builder_rejects_invalid_line_ranges(
+    start_line,
+    end_line
+):
+    document = CodeDocument(
+        file_path=Path("main.py"),
+        relative_path="main.py",
+        language="Python",
+        content="print('hello')\n",
+        start_line=start_line,
+        end_line=end_line,
+    )
+
+    builder = IndexableDocumentBuilder()
+
+    with pytest.raises(ValueError):
+        builder.build(document)

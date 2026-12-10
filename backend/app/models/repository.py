@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, ForeignKey, String
+from sqlalchemy import DateTime, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -8,6 +8,11 @@ from app.database import Base
 
 class Repository(Base):
     __tablename__ = "repositories"
+
+    STATUS_PENDING = "pending"
+    STATUS_PROCESSING = "processing"
+    STATUS_COMPLETED = "completed"
+    STATUS_FAILED = "failed"
 
     id: Mapped[int] = mapped_column(
         primary_key=True,
@@ -34,6 +39,22 @@ class Repository(Base):
         String(255),
         default="main",
         nullable=False
+    )
+
+    status: Mapped[str] = mapped_column(
+        String(20),
+        default=STATUS_PENDING,
+        nullable=False
+    )
+
+    processed_at: Mapped[datetime | None] = mapped_column(
+        DateTime,
+        nullable=True
+    )
+
+    processing_error: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True
     )
 
     created_at: Mapped[datetime] = mapped_column(

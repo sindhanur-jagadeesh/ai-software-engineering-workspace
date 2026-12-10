@@ -15,4 +15,7 @@ class RepositoryResponse(BaseModel):
     name: str
     url: str
     branch: str
+    status: str
+    processed_at: datetime | None
+    processing_error: str | None
     created_at: datetime

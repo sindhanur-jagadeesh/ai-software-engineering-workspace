@@ -164,3 +164,19 @@ def delete_repository(
         project_id=project_id,
         repository_id=repository_id
     )
+
+
+@router.post(
+    "/projects/{project_id}/repositories/{repository_id}/process",
+    response_model=RepositoryResponse
+)
+def process_repository(
+    project_id: int,
+    repository_id: int,
+    db: Session = Depends(get_db)
+):
+    return repository_service.process_repository(
+        db=db,
+        project_id=project_id,
+        repository_id=repository_id
+    )

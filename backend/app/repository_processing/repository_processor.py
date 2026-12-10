@@ -19,7 +19,13 @@ from app.indexing.indexable_document_collection_validator import (
 
 class RepositoryProcessor:
 
-    def __init__(self, workspace_root):
+    def __init__(
+        self,
+        workspace_root,
+        repository_id: int | None = None
+    ):
+        self.repository_id = repository_id
+
         self.repository_acquirer = RepositoryAcquirer(
             workspace_root
         )
@@ -52,9 +58,15 @@ class RepositoryProcessor:
 
     def process_repository(self, repository_url: str):
 
-        repository_path = self.repository_acquirer.acquire(
-            repository_url
-        )
+        if self.repository_id is None:
+            repository_path = self.repository_acquirer.acquire(
+                repository_url
+            )
+        else:
+            repository_path = self.repository_acquirer.acquire(
+                repository_url,
+                repository_id=self.repository_id
+            )
 
         files = self.file_scanner.scan(
             repository_path

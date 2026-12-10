@@ -56,3 +56,9 @@ Thumbs.db
 
 *.tmp
 *.temp
+
+# ==============================
+# Repository Workspace (cloned repos)
+# ==============================
+
+backend/repository_workspace/

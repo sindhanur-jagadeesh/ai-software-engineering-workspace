@@ -25,4 +25,5 @@ TestSessionLocal = sessionmaker(
 
 
 def create_test_tables():
+    Base.metadata.drop_all(bind=test_engine)
     Base.metadata.create_all(bind=test_engine)

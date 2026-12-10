@@ -25,3 +25,21 @@ else:
     REPOSITORY_WORKSPACE_ROOT = _default_workspace_root
 
 REPOSITORY_WORKSPACE_ROOT = REPOSITORY_WORKSPACE_ROOT.resolve()
+
+_allowed_schemes_env = os.getenv("REPOSITORY_ALLOWED_SCHEMES")
+
+if _allowed_schemes_env:
+    REPOSITORY_ALLOWED_SCHEMES = tuple(
+        scheme.strip().lower()
+        for scheme in _allowed_schemes_env.split(",")
+        if scheme.strip()
+    )
+else:
+    REPOSITORY_ALLOWED_SCHEMES = ("http", "https")
+
+_clone_depth_env = os.getenv("REPOSITORY_CLONE_DEPTH")
+
+if _clone_depth_env:
+    REPOSITORY_CLONE_DEPTH = int(_clone_depth_env)
+else:
+    REPOSITORY_CLONE_DEPTH = None

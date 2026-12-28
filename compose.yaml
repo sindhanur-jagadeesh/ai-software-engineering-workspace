@@ -35,7 +35,8 @@ services:
       REPOSITORY_CLONE_TIMEOUT_SECONDS: ${REPOSITORY_CLONE_TIMEOUT_SECONDS:-60}
       REPOSITORY_PROCESSING_STALE_SECONDS: ${REPOSITORY_PROCESSING_STALE_SECONDS:-600}
     ports:
-      - "8000:8000"
+      # Bind to loopback only until authentication and authorization are implemented.
+      - "127.0.0.1:8000:8000"
     volumes:
       - repo_workspace:/app/repository_workspace
     healthcheck:

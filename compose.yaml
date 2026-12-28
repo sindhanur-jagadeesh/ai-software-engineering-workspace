@@ -1,0 +1,55 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      # Local development credentials only — never reuse in production.
+      POSTGRES_USER: ${POSTGRES_USER:-ai_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ai_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-ai_workspace}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ai_user} -d ${POSTGRES_DB:-ai_workspace}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - backend_net
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-ai_user}:${POSTGRES_PASSWORD:-ai_dev_password}@db:5432/${POSTGRES_DB:-ai_workspace}
+      REPOSITORY_WORKSPACE_ROOT: /app/repository_workspace
+      REPOSITORY_ALLOWED_SCHEMES: ${REPOSITORY_ALLOWED_SCHEMES:-https}
+      REPOSITORY_ALLOWED_HOSTS: ${REPOSITORY_ALLOWED_HOSTS:-github.com,gitlab.com,bitbucket.org}
+      REPOSITORY_ALLOW_LOCAL_PATHS: ${REPOSITORY_ALLOW_LOCAL_PATHS:-false}
+      REPOSITORY_CLONE_DEPTH: ${REPOSITORY_CLONE_DEPTH:-1}
+      REPOSITORY_CLONE_TIMEOUT_SECONDS: ${REPOSITORY_CLONE_TIMEOUT_SECONDS:-60}
+      REPOSITORY_PROCESSING_STALE_SECONDS: ${REPOSITORY_PROCESSING_STALE_SECONDS:-600}
+    ports:
+      - "8000:8000"
+    volumes:
+      - repo_workspace:/app/repository_workspace
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - backend_net
+
+volumes:
+  postgres_data:
+  repo_workspace:
+
+networks:
+  backend_net:
+    driver: bridge

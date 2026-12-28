@@ -7,6 +7,7 @@ A layered FastAPI and PostgreSQL backend that safely ingests Git repositories, e
 **Active Development — Backend Ingestion & Analysis Foundation (`v0.2.0`)**  
 The codebase ingestion, static analysis, persistence, Alembic migration, Docker, security hardening, and CI foundation are implemented and verified. Higher-level AI orchestration, embeddings, RAG, and frontend layers remain on the roadmap.
 
+[![CI](https://github.com/sindhanur-jagadeesh/ai-software-engineering-workspace/actions/workflows/ci.yml/badge.svg)](https://github.com/sindhanur-jagadeesh/ai-software-engineering-workspace/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.11%E2%80%933.13-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)

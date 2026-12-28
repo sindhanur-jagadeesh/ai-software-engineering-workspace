@@ -1,12 +1,9 @@
-from app.repositories.repository_repository import RepositoryRepository
 from app.models import Project
+from app.repositories.repository_repository import RepositoryRepository
 
 
 def test_create_repository(db_session):
-    project = Project(
-        name="Test Project",
-        description="Test Description"
-    )
+    project = Project(name="Test Project", description="Test Description")
 
     db_session.add(project)
     db_session.commit()
@@ -17,7 +14,7 @@ def test_create_repository(db_session):
         project_id=project.id,
         name="Test Repository",
         url="https://github.com/test/repository.git",
-        branch="main"
+        branch="main",
     )
 
     assert repository.id is not None
@@ -28,10 +25,7 @@ def test_create_repository(db_session):
 
 
 def test_get_repositories(db_session):
-    project = Project(
-        name="Test Project",
-        description="Test Description"
-    )
+    project = Project(name="Test Project", description="Test Description")
 
     db_session.add(project)
     db_session.commit()
@@ -44,7 +38,7 @@ def test_get_repositories(db_session):
         project_id=project.id,
         name="Repository 1",
         url="https://github.com/test/repository1.git",
-        branch="main"
+        branch="main",
     )
 
     repository_repository.create_repository(
@@ -52,13 +46,10 @@ def test_get_repositories(db_session):
         project_id=project.id,
         name="Repository 2",
         url="https://github.com/test/repository2.git",
-        branch="develop"
+        branch="develop",
     )
 
-    repositories = repository_repository.get_repositories(
-        db=db_session,
-        project_id=project.id
-    )
+    repositories = repository_repository.get_repositories(db=db_session, project_id=project.id)
 
     assert len(repositories) == 2
     assert repositories[0].project_id == project.id
@@ -66,10 +57,7 @@ def test_get_repositories(db_session):
 
 
 def test_get_repository_by_id(db_session):
-    project = Project(
-        name="Test Project",
-        description="Test Description"
-    )
+    project = Project(name="Test Project", description="Test Description")
 
     db_session.add(project)
     db_session.commit()
@@ -82,13 +70,11 @@ def test_get_repository_by_id(db_session):
         project_id=project.id,
         name="Test Repository",
         url="https://github.com/test/repository.git",
-        branch="main"
+        branch="main",
     )
 
     repository = repository_repository.get_repository_by_id(
-        db=db_session,
-        project_id=project.id,
-        repository_id=created_repository.id
+        db=db_session, project_id=project.id, repository_id=created_repository.id
     )
 
     assert repository is not None
@@ -97,15 +83,9 @@ def test_get_repository_by_id(db_session):
 
 
 def test_get_repository_by_id_wrong_project(db_session):
-    project_1 = Project(
-        name="Project 1",
-        description="Project 1 Description"
-    )
+    project_1 = Project(name="Project 1", description="Project 1 Description")
 
-    project_2 = Project(
-        name="Project 2",
-        description="Project 2 Description"
-    )
+    project_2 = Project(name="Project 2", description="Project 2 Description")
 
     db_session.add_all([project_1, project_2])
     db_session.commit()
@@ -119,23 +99,18 @@ def test_get_repository_by_id_wrong_project(db_session):
         project_id=project_1.id,
         name="Test Repository",
         url="https://github.com/test/repository.git",
-        branch="main"
+        branch="main",
     )
 
     repository = repository_repository.get_repository_by_id(
-        db=db_session,
-        project_id=project_2.id,
-        repository_id=created_repository.id
+        db=db_session, project_id=project_2.id, repository_id=created_repository.id
     )
 
     assert repository is None
 
 
 def test_update_repository(db_session):
-    project = Project(
-        name="Test Project",
-        description="Test Description"
-    )
+    project = Project(name="Test Project", description="Test Description")
 
     db_session.add(project)
     db_session.commit()
@@ -148,7 +123,7 @@ def test_update_repository(db_session):
         project_id=project.id,
         name="Old Repository",
         url="https://github.com/test/old.git",
-        branch="main"
+        branch="main",
     )
 
     updated_repository = repository_repository.update_repository(
@@ -157,7 +132,7 @@ def test_update_repository(db_session):
         repository_id=created_repository.id,
         name="Updated Repository",
         url="https://github.com/test/updated.git",
-        branch="develop"
+        branch="develop",
     )
 
     assert updated_repository is not None
@@ -169,10 +144,7 @@ def test_update_repository(db_session):
 
 
 def test_update_repository_not_found(db_session):
-    project = Project(
-        name="Test Project",
-        description="Test Description"
-    )
+    project = Project(name="Test Project", description="Test Description")
 
     db_session.add(project)
     db_session.commit()
@@ -184,22 +156,16 @@ def test_update_repository_not_found(db_session):
         repository_id=999999,
         name="Updated Repository",
         url="https://github.com/test/updated.git",
-        branch="develop"
+        branch="develop",
     )
 
     assert repository is None
 
 
 def test_update_repository_wrong_project(db_session):
-    project_1 = Project(
-        name="Project 1",
-        description="Project 1 Description"
-    )
+    project_1 = Project(name="Project 1", description="Project 1 Description")
 
-    project_2 = Project(
-        name="Project 2",
-        description="Project 2 Description"
-    )
+    project_2 = Project(name="Project 2", description="Project 2 Description")
 
     db_session.add_all([project_1, project_2])
     db_session.commit()
@@ -213,7 +179,7 @@ def test_update_repository_wrong_project(db_session):
         project_id=project_1.id,
         name="Original Repository",
         url="https://github.com/test/original.git",
-        branch="main"
+        branch="main",
     )
 
     repository = repository_repository.update_repository(
@@ -222,15 +188,13 @@ def test_update_repository_wrong_project(db_session):
         repository_id=created_repository.id,
         name="Should Not Update",
         url="https://github.com/test/should-not-update.git",
-        branch="develop"
+        branch="develop",
     )
 
     assert repository is None
 
     unchanged_repository = repository_repository.get_repository_by_id(
-        db=db_session,
-        project_id=project_1.id,
-        repository_id=created_repository.id
+        db=db_session, project_id=project_1.id, repository_id=created_repository.id
     )
 
     assert unchanged_repository is not None
@@ -240,10 +204,7 @@ def test_update_repository_wrong_project(db_session):
 
 
 def test_delete_repository(db_session):
-    project = Project(
-        name="Test Project",
-        description="Test Description"
-    )
+    project = Project(name="Test Project", description="Test Description")
 
     db_session.add(project)
     db_session.commit()
@@ -256,56 +217,41 @@ def test_delete_repository(db_session):
         project_id=project.id,
         name="Test Repository",
         url="https://github.com/test/repository.git",
-        branch="main"
+        branch="main",
     )
 
     deleted_repository = repository_repository.delete_repository(
-        db=db_session,
-        project_id=project.id,
-        repository_id=created_repository.id
+        db=db_session, project_id=project.id, repository_id=created_repository.id
     )
 
     assert deleted_repository is not None
     assert deleted_repository.id == created_repository.id
 
     repository = repository_repository.get_repository_by_id(
-        db=db_session,
-        project_id=project.id,
-        repository_id=created_repository.id
+        db=db_session, project_id=project.id, repository_id=created_repository.id
     )
 
     assert repository is None
 
 
 def test_delete_repository_not_found(db_session):
-    project = Project(
-        name="Test Project",
-        description="Test Description"
-    )
+    project = Project(name="Test Project", description="Test Description")
 
     db_session.add(project)
     db_session.commit()
     db_session.refresh(project)
 
     repository = RepositoryRepository().delete_repository(
-        db=db_session,
-        project_id=project.id,
-        repository_id=999999
+        db=db_session, project_id=project.id, repository_id=999999
     )
 
     assert repository is None
 
 
 def test_delete_repository_wrong_project(db_session):
-    project_1 = Project(
-        name="Project 1",
-        description="Project 1 Description"
-    )
+    project_1 = Project(name="Project 1", description="Project 1 Description")
 
-    project_2 = Project(
-        name="Project 2",
-        description="Project 2 Description"
-    )
+    project_2 = Project(name="Project 2", description="Project 2 Description")
 
     db_session.add_all([project_1, project_2])
     db_session.commit()
@@ -319,21 +265,17 @@ def test_delete_repository_wrong_project(db_session):
         project_id=project_1.id,
         name="Test Repository",
         url="https://github.com/test/repository.git",
-        branch="main"
+        branch="main",
     )
 
     repository = repository_repository.delete_repository(
-        db=db_session,
-        project_id=project_2.id,
-        repository_id=created_repository.id
+        db=db_session, project_id=project_2.id, repository_id=created_repository.id
     )
 
     assert repository is None
 
     unchanged_repository = repository_repository.get_repository_by_id(
-        db=db_session,
-        project_id=project_1.id,
-        repository_id=created_repository.id
+        db=db_session, project_id=project_1.id, repository_id=created_repository.id
     )
 
     assert unchanged_repository is not None

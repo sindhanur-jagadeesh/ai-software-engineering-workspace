@@ -11,12 +11,10 @@ def test_code_document_stores_code_chunk_information():
         language="Python",
         content="print('Hello')\n",
         start_line=1,
-        end_line=1
+        end_line=1,
     )
 
-    assert document.file_path == Path(
-        "C:/workspace/project/main.py"
-    )
+    assert document.file_path == Path("C:/workspace/project/main.py")
 
     assert document.relative_path == "main.py"
 

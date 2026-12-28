@@ -5,21 +5,10 @@ from app.models import Repository
 
 
 class RepositoryRepository:
-
     def create_repository(
-        self,
-        db: Session,
-        project_id: int,
-        name: str,
-        url: str,
-        branch: str = "main"
+        self, db: Session, project_id: int, name: str, url: str, branch: str = "main"
     ):
-        repository = Repository(
-            project_id=project_id,
-            name=name,
-            url=url,
-            branch=branch
-        )
+        repository = Repository(project_id=project_id, name=name, url=url, branch=branch)
 
         db.add(repository)
         db.commit()
@@ -27,28 +16,16 @@ class RepositoryRepository:
 
         return repository
 
-    def get_repositories(
-        self,
-        db: Session,
-        project_id: int
-    ):
-        statement = select(Repository).where(
-            Repository.project_id == project_id
-        )
+    def get_repositories(self, db: Session, project_id: int):
+        statement = select(Repository).where(Repository.project_id == project_id)
 
         result = db.execute(statement)
 
         return result.scalars().all()
 
-    def get_repository_by_id(
-        self,
-        db: Session,
-        project_id: int,
-        repository_id: int
-    ):
+    def get_repository_by_id(self, db: Session, project_id: int, repository_id: int):
         statement = select(Repository).where(
-            Repository.id == repository_id,
-            Repository.project_id == project_id
+            Repository.id == repository_id, Repository.project_id == project_id
         )
 
         result = db.execute(statement)
@@ -56,18 +33,10 @@ class RepositoryRepository:
         return result.scalar_one_or_none()
 
     def update_repository(
-        self,
-        db: Session,
-        project_id: int,
-        repository_id: int,
-        name: str,
-        url: str,
-        branch: str
+        self, db: Session, project_id: int, repository_id: int, name: str, url: str, branch: str
     ):
         repository = self.get_repository_by_id(
-            db=db,
-            project_id=project_id,
-            repository_id=repository_id
+            db=db, project_id=project_id, repository_id=repository_id
         )
 
         if repository is None:
@@ -82,16 +51,9 @@ class RepositoryRepository:
 
         return repository
 
-    def delete_repository(
-        self,
-        db: Session,
-        project_id: int,
-        repository_id: int
-    ):
+    def delete_repository(self, db: Session, project_id: int, repository_id: int):
         repository = self.get_repository_by_id(
-            db=db,
-            project_id=project_id,
-            repository_id=repository_id
+            db=db, project_id=project_id, repository_id=repository_id
         )
 
         if repository is None:

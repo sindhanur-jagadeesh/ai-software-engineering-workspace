@@ -10,11 +10,7 @@ def test_code_parser_returns_python_ast(tmp_path):
 
     file_path = tmp_path / "main.py"
 
-    file_path.write_text(
-        "def hello(name):\n"
-        "    return f'Hello {name}'\n",
-        encoding="utf-8"
-    )
+    file_path.write_text("def hello(name):\n    return f'Hello {name}'\n", encoding="utf-8")
 
     tree = parser.parse(file_path)
 
@@ -48,10 +44,7 @@ def test_code_parser_raises_for_invalid_python(tmp_path):
 
     file_path = tmp_path / "invalid.py"
 
-    file_path.write_text(
-        "def broken(:\n",
-        encoding="utf-8"
-    )
+    file_path.write_text("def broken(:\n", encoding="utf-8")
 
     with pytest.raises(SyntaxError):
         parser.parse(file_path)

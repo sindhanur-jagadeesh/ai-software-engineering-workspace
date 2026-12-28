@@ -1,9 +1,8 @@
-
 import pytest
 
 from app.indexing.indexable_document import IndexableDocument
 from app.indexing.indexable_document_collection_validator import (
-    IndexableDocumentCollectionValidator
+    IndexableDocumentCollectionValidator,
 )
 
 

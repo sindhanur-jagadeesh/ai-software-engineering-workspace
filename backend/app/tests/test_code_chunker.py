@@ -5,21 +5,13 @@ from app.repository_processing.code_chunker import CodeChunker
 
 def test_chunk_file_content():
 
-    content = "\n".join(
-        f"line {number}"
-        for number in range(1, 121)
-    )
+    content = "\n".join(f"line {number}" for number in range(1, 121))
 
     file_path = Path("main.py")
 
-    chunker = CodeChunker(
-        chunk_size=50
-    )
+    chunker = CodeChunker(chunk_size=50)
 
-    chunks = chunker.chunk(
-        file_path=file_path,
-        content=content
-    )
+    chunks = chunker.chunk(file_path=file_path, content=content)
 
     assert len(chunks) == 3
 
@@ -35,36 +27,19 @@ def test_chunk_file_content():
 
 def test_chunk_content_is_preserved():
 
-    content = (
-        "line 1\n"
-        "line 2\n"
-        "line 3\n"
-        "line 4\n"
-        "line 5\n"
-    )
+    content = "line 1\nline 2\nline 3\nline 4\nline 5\n"
 
     file_path = Path("main.py")
 
-    chunker = CodeChunker(
-        chunk_size=2
-    )
+    chunker = CodeChunker(chunk_size=2)
 
-    chunks = chunker.chunk(
-        file_path=file_path,
-        content=content
-    )
+    chunks = chunker.chunk(file_path=file_path, content=content)
 
     assert len(chunks) == 3
 
-    assert chunks[0].content == (
-        "line 1\n"
-        "line 2\n"
-    )
+    assert chunks[0].content == ("line 1\nline 2\n")
 
-    assert chunks[1].content == (
-        "line 3\n"
-        "line 4\n"
-    )
+    assert chunks[1].content == ("line 3\nline 4\n")
 
     assert chunks[2].content == "line 5\n"
 
@@ -73,35 +48,22 @@ def test_chunk_empty_content():
 
     file_path = Path("main.py")
 
-    chunker = CodeChunker(
-        chunk_size=50
-    )
+    chunker = CodeChunker(chunk_size=50)
 
-    chunks = chunker.chunk(
-        file_path=file_path,
-        content=""
-    )
+    chunks = chunker.chunk(file_path=file_path, content="")
 
     assert chunks == []
 
 
 def test_chunk_uses_custom_chunk_size():
 
-    content = "\n".join(
-        f"line {number}"
-        for number in range(1, 11)
-    )
+    content = "\n".join(f"line {number}" for number in range(1, 11))
 
     file_path = Path("main.py")
 
-    chunker = CodeChunker(
-        chunk_size=3
-    )
+    chunker = CodeChunker(chunk_size=3)
 
-    chunks = chunker.chunk(
-        file_path=file_path,
-        content=content
-    )
+    chunks = chunker.chunk(file_path=file_path, content=content)
 
     assert len(chunks) == 4
 

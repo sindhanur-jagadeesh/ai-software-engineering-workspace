@@ -10,4 +10,3 @@ class CodeDocument:
     content: str
     start_line: int
     end_line: int
-

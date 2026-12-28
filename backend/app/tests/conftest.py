@@ -1,10 +1,8 @@
 import pytest
-
 from fastapi.testclient import TestClient
 
 from app.database import get_db
 from app.main import app
-
 from app.tests.test_database import TestSessionLocal, create_test_tables
 
 
@@ -13,17 +11,16 @@ def db_session():
     create_test_tables()
 
     db = TestSessionLocal()
-
     try:
         yield db
     finally:
         db.close()
 
         cleanup_db = TestSessionLocal()
-
         try:
-            from app.models import Project, Repository
+            from app.models import Project, Repository, RepositoryAnalysis
 
+            cleanup_db.query(RepositoryAnalysis).delete()
             cleanup_db.query(Repository).delete()
             cleanup_db.query(Project).delete()
             cleanup_db.commit()

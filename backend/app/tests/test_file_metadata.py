@@ -14,7 +14,7 @@ def test_file_metadata_stores_file_information():
         name="main.py",
         extension=".py",
         relative_path=Path("main.py"),
-        size=128
+        size=128,
     )
 
     assert metadata.path == Path("C:/workspace/project/main.py")
@@ -33,17 +33,11 @@ def test_file_metadata_extractor_extracts_metadata(tmp_path):
 
     file_path = source_directory / "main.py"
     file_content = "print('hello')"
-    file_path.write_text(
-        file_content,
-        encoding="utf-8"
-    )
+    file_path.write_text(file_content, encoding="utf-8")
 
     extractor = FileMetadataExtractor()
 
-    metadata = extractor.extract(
-        file_path=file_path,
-        repository_path=repository_path
-    )
+    metadata = extractor.extract(file_path=file_path, repository_path=repository_path)
 
     assert metadata.path == file_path
     assert metadata.name == "main.py"
@@ -61,10 +55,7 @@ def test_file_metadata_extractor_raises_for_missing_file(tmp_path):
     extractor = FileMetadataExtractor()
 
     with pytest.raises(FileNotFoundError):
-        extractor.extract(
-            file_path=missing_file,
-            repository_path=repository_path
-        )
+        extractor.extract(file_path=missing_file, repository_path=repository_path)
 
 
 def test_file_metadata_extractor_raises_for_directory(tmp_path):
@@ -77,7 +68,4 @@ def test_file_metadata_extractor_raises_for_directory(tmp_path):
     extractor = FileMetadataExtractor()
 
     with pytest.raises(ValueError):
-        extractor.extract(
-            file_path=directory_path,
-            repository_path=repository_path
-        )
+        extractor.extract(file_path=directory_path, repository_path=repository_path)

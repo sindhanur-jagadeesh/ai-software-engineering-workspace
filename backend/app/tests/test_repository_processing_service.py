@@ -1,5 +1,4 @@
 import pytest
-
 from fastapi import HTTPException
 
 from app.models import Project, Repository
@@ -9,7 +8,6 @@ from app.services.repository_service import RepositoryService
 
 def _fake_processor_factory(exception):
     class FakeProcessor:
-
         def __init__(self, workspace_root, repository_id=None):
             self.workspace_root = workspace_root
             self.repository_id = repository_id
@@ -23,7 +21,7 @@ def _fake_processor_factory(exception):
                 "repository_path": self.workspace_root,
                 "files": [],
                 "structure": None,
-                "indexable_documents": []
+                "indexable_documents": [],
             }
 
     return FakeProcessor
@@ -33,21 +31,15 @@ def _fake_processor_factory(exception):
 def fake_processor_cls(monkeypatch):
     def _install(exception=None):
         monkeypatch.setattr(
-            repository_service_module,
-            "RepositoryProcessor",
-            _fake_processor_factory(exception)
+            repository_service_module, "RepositoryProcessor", _fake_processor_factory(exception)
         )
 
     return _install
 
 
-def _create_repository_with_status(
-    db_session,
-    status=Repository.STATUS_PENDING
-):
+def _create_repository_with_status(db_session, status=Repository.STATUS_PENDING):
     project = Project(
-        name="Processing Service Project",
-        description="Project for processing service test"
+        name="Processing Service Project", description="Project for processing service test"
     )
 
     db_session.add(project)
@@ -59,7 +51,7 @@ def _create_repository_with_status(
         name="Processing Service Repository",
         url="https://github.com/example/processing-service-repository.git",
         branch="main",
-        status=status
+        status=status,
     )
 
     db_session.add(repository)
@@ -72,16 +64,12 @@ def _create_repository_with_status(
 def test_process_repository_service_success(db_session, fake_processor_cls):
     fake_processor_cls()
 
-    project_id, repository = _create_repository_with_status(
-        db_session
-    )
+    project_id, repository = _create_repository_with_status(db_session)
 
     service = RepositoryService()
 
     processed = service.process_repository(
-        db=db_session,
-        project_id=project_id,
-        repository_id=repository.id
+        db=db_session, project_id=project_id, repository_id=repository.id
     )
 
     assert processed.status == Repository.STATUS_COMPLETED
@@ -89,25 +77,16 @@ def test_process_repository_service_success(db_session, fake_processor_cls):
     assert processed.processing_error is None
 
 
-def test_process_repository_service_raises_clone_exists(
-    db_session,
-    fake_processor_cls
-):
-    fake_processor_cls(
-        exception=FileExistsError("Repository destination already exists")
-    )
+def test_process_repository_service_raises_clone_exists(db_session, fake_processor_cls):
+    fake_processor_cls(exception=FileExistsError("Repository destination already exists"))
 
-    project_id, repository = _create_repository_with_status(
-        db_session
-    )
+    project_id, repository = _create_repository_with_status(db_session)
 
     service = RepositoryService()
 
     with pytest.raises(HTTPException) as exc_info:
         service.process_repository(
-            db=db_session,
-            project_id=project_id,
-            repository_id=repository.id
+            db=db_session, project_id=project_id, repository_id=repository.id
         )
 
     assert exc_info.value.status_code == 409
@@ -118,25 +97,16 @@ def test_process_repository_service_raises_clone_exists(
     assert repository.processing_error is not None
 
 
-def test_process_repository_service_raises_invalid_value(
-    db_session,
-    fake_processor_cls
-):
-    fake_processor_cls(
-        exception=ValueError("Invalid repository URL")
-    )
+def test_process_repository_service_raises_invalid_value(db_session, fake_processor_cls):
+    fake_processor_cls(exception=ValueError("Invalid repository URL"))
 
-    project_id, repository = _create_repository_with_status(
-        db_session
-    )
+    project_id, repository = _create_repository_with_status(db_session)
 
     service = RepositoryService()
 
     with pytest.raises(HTTPException) as exc_info:
         service.process_repository(
-            db=db_session,
-            project_id=project_id,
-            repository_id=repository.id
+            db=db_session, project_id=project_id, repository_id=repository.id
         )
 
     assert exc_info.value.status_code == 400
@@ -147,25 +117,16 @@ def test_process_repository_service_raises_invalid_value(
     assert repository.processing_error == "Invalid repository URL"
 
 
-def test_process_repository_service_raises_unexpected_error(
-    db_session,
-    fake_processor_cls
-):
-    fake_processor_cls(
-        exception=RuntimeError("boom")
-    )
+def test_process_repository_service_raises_unexpected_error(db_session, fake_processor_cls):
+    fake_processor_cls(exception=RuntimeError("boom"))
 
-    project_id, repository = _create_repository_with_status(
-        db_session
-    )
+    project_id, repository = _create_repository_with_status(db_session)
 
     service = RepositoryService()
 
     with pytest.raises(HTTPException) as exc_info:
         service.process_repository(
-            db=db_session,
-            project_id=project_id,
-            repository_id=repository.id
+            db=db_session, project_id=project_id, repository_id=repository.id
         )
 
     assert exc_info.value.status_code == 500
@@ -176,24 +137,18 @@ def test_process_repository_service_raises_unexpected_error(
     assert repository.processing_error == "boom"
 
 
-def test_process_repository_service_rejects_completed(
-    db_session,
-    fake_processor_cls
-):
+def test_process_repository_service_rejects_completed(db_session, fake_processor_cls):
     fake_processor_cls()
 
     project_id, repository = _create_repository_with_status(
-        db_session,
-        status=Repository.STATUS_COMPLETED
+        db_session, status=Repository.STATUS_COMPLETED
     )
 
     service = RepositoryService()
 
     with pytest.raises(HTTPException) as exc_info:
         service.process_repository(
-            db=db_session,
-            project_id=project_id,
-            repository_id=repository.id
+            db=db_session, project_id=project_id, repository_id=repository.id
         )
 
     assert exc_info.value.status_code == 409
@@ -203,24 +158,18 @@ def test_process_repository_service_rejects_completed(
     assert repository.status == Repository.STATUS_COMPLETED
 
 
-def test_process_repository_service_rejects_processing(
-    db_session,
-    fake_processor_cls
-):
+def test_process_repository_service_rejects_processing(db_session, fake_processor_cls):
     fake_processor_cls()
 
     project_id, repository = _create_repository_with_status(
-        db_session,
-        status=Repository.STATUS_PROCESSING
+        db_session, status=Repository.STATUS_PROCESSING
     )
 
     service = RepositoryService()
 
     with pytest.raises(HTTPException) as exc_info:
         service.process_repository(
-            db=db_session,
-            project_id=project_id,
-            repository_id=repository.id
+            db=db_session, project_id=project_id, repository_id=repository.id
         )
 
     assert exc_info.value.status_code == 409
@@ -236,11 +185,7 @@ def test_process_repository_service_not_found(db_session, fake_processor_cls):
     service = RepositoryService()
 
     with pytest.raises(HTTPException) as exc_info:
-        service.process_repository(
-            db=db_session,
-            project_id=999999,
-            repository_id=999999
-        )
+        service.process_repository(db=db_session, project_id=999999, repository_id=999999)
 
     assert exc_info.value.status_code == 404
     assert exc_info.value.detail == "Repository not found"
@@ -249,13 +194,10 @@ def test_process_repository_service_not_found(db_session, fake_processor_cls):
 def test_process_repository_service_wrong_project(db_session, fake_processor_cls):
     fake_processor_cls()
 
-    project_1, repository = _create_repository_with_status(
-        db_session
-    )
+    project_1, repository = _create_repository_with_status(db_session)
 
     project_2 = Project(
-        name="Processing Other Project",
-        description="Other project for scoping test"
+        name="Processing Other Project", description="Other project for scoping test"
     )
 
     db_session.add(project_2)
@@ -266,9 +208,7 @@ def test_process_repository_service_wrong_project(db_session, fake_processor_cls
 
     with pytest.raises(HTTPException) as exc_info:
         service.process_repository(
-            db=db_session,
-            project_id=project_2.id,
-            repository_id=repository.id
+            db=db_session, project_id=project_2.id, repository_id=repository.id
         )
 
     assert exc_info.value.status_code == 404

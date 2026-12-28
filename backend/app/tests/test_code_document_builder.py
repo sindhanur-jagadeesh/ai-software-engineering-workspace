@@ -13,15 +13,9 @@ def test_code_document_builder_builds_document_from_chunk():
 
     builder = CodeDocumentBuilder()
 
-    document = builder.build(
-        chunk=TestChunk(),
-        relative_path="main.py",
-        language="Python"
-    )
+    document = builder.build(chunk=TestChunk(), relative_path="main.py", language="Python")
 
-    assert document.file_path == Path(
-        "C:/workspace/project/main.py"
-    )
+    assert document.file_path == Path("C:/workspace/project/main.py")
 
     assert document.relative_path == "main.py"
 

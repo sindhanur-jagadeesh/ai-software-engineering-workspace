@@ -2,7 +2,6 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 
-
 client = TestClient(app)
 
 
@@ -10,18 +9,12 @@ def test_root_endpoint():
     response = client.get("/")
 
     assert response.status_code == 200
-    assert response.json() == {
-        "message": "AI Software Engineering Workspace API is running"
-    }
+    assert response.json() == {"message": "AI Software Engineering Workspace API is running"}
 
 
 def test_create_project(client):
     response = client.post(
-        "/projects",
-        json={
-            "name": "API Test Project",
-            "description": "Created through API test"
-        }
+        "/projects", json={"name": "API Test Project", "description": "Created through API test"}
     )
 
     assert response.status_code == 200
@@ -35,21 +28,9 @@ def test_create_project(client):
 
 
 def test_get_projects(client):
-    client.post(
-        "/projects",
-        json={
-            "name": "Project One",
-            "description": "First API project"
-        }
-    )
+    client.post("/projects", json={"name": "Project One", "description": "First API project"})
 
-    client.post(
-        "/projects",
-        json={
-            "name": "Project Two",
-            "description": "Second API project"
-        }
-    )
+    client.post("/projects", json={"name": "Project Two", "description": "Second API project"})
 
     response = client.get("/projects")
 
@@ -64,11 +45,7 @@ def test_get_projects(client):
 
 def test_get_project_by_id(client):
     create_response = client.post(
-        "/projects",
-        json={
-            "name": "Find This Project",
-            "description": "Project for ID lookup"
-        }
+        "/projects", json={"name": "Find This Project", "description": "Project for ID lookup"}
     )
 
     assert create_response.status_code == 200
@@ -98,11 +75,7 @@ def test_get_project_by_id_not_found(client):
 
 def test_update_project(client):
     create_response = client.post(
-        "/projects",
-        json={
-            "name": "Original Project",
-            "description": "Original description"
-        }
+        "/projects", json={"name": "Original Project", "description": "Original description"}
     )
 
     assert create_response.status_code == 200
@@ -111,10 +84,7 @@ def test_update_project(client):
 
     response = client.put(
         f"/projects/{project_id}",
-        json={
-            "name": "Updated Project",
-            "description": "Updated description"
-        }
+        json={"name": "Updated Project", "description": "Updated description"},
     )
 
     assert response.status_code == 200
@@ -129,10 +99,7 @@ def test_update_project(client):
 def test_update_project_not_found(client):
     response = client.put(
         "/projects/999999",
-        json={
-            "name": "Does Not Exist",
-            "description": "This project should not exist"
-        }
+        json={"name": "Does Not Exist", "description": "This project should not exist"},
     )
 
     assert response.status_code == 404
@@ -145,10 +112,7 @@ def test_update_project_not_found(client):
 def test_delete_project(client):
     create_response = client.post(
         "/projects",
-        json={
-            "name": "Delete This Project",
-            "description": "Project for API delete test"
-        }
+        json={"name": "Delete This Project", "description": "Project for API delete test"},
     )
 
     assert create_response.status_code == 200
@@ -179,10 +143,7 @@ def test_delete_project_not_found(client):
 def test_create_repository_api(client, db_session):
     from app.models import Project
 
-    project = Project(
-        name="API Repository Project",
-        description="Project for repository API test"
-    )
+    project = Project(name="API Repository Project", description="Project for repository API test")
 
     db_session.add(project)
     db_session.commit()
@@ -193,8 +154,8 @@ def test_create_repository_api(client, db_session):
         json={
             "name": "Test Repository",
             "url": "https://github.com/example/test-repository.git",
-            "branch": "main"
-        }
+            "branch": "main",
+        },
     )
 
     assert response.status_code == 200
@@ -215,8 +176,8 @@ def test_create_repository_api_project_not_found(client):
         json={
             "name": "Invalid Project Repository",
             "url": "https://github.com/example/invalid-project.git",
-            "branch": "main"
-        }
+            "branch": "main",
+        },
     )
 
     assert response.status_code == 404
@@ -225,12 +186,12 @@ def test_create_repository_api_project_not_found(client):
 
     assert data["detail"] == "Project not found"
 
+
 def test_get_repositories_api(client, db_session):
     from app.models import Project
 
     project = Project(
-        name="API Get Repositories Project",
-        description="Project for getting repositories"
+        name="API Get Repositories Project", description="Project for getting repositories"
     )
 
     db_session.add(project)
@@ -242,8 +203,8 @@ def test_get_repositories_api(client, db_session):
         json={
             "name": "Repository One",
             "url": "https://github.com/example/repository-one.git",
-            "branch": "main"
-        }
+            "branch": "main",
+        },
     )
 
     client.post(
@@ -251,13 +212,11 @@ def test_get_repositories_api(client, db_session):
         json={
             "name": "Repository Two",
             "url": "https://github.com/example/repository-two.git",
-            "branch": "develop"
-        }
+            "branch": "develop",
+        },
     )
 
-    response = client.get(
-        f"/projects/{project.id}/repositories"
-    )
+    response = client.get(f"/projects/{project.id}/repositories")
 
     assert response.status_code == 200
 
@@ -281,8 +240,7 @@ def test_get_repository_by_id_api(client, db_session):
     from app.models import Project
 
     project = Project(
-        name="API Repository ID Project",
-        description="Project for repository ID test"
+        name="API Repository ID Project", description="Project for repository ID test"
     )
 
     db_session.add(project)
@@ -294,18 +252,15 @@ def test_get_repository_by_id_api(client, db_session):
         json={
             "name": "Find This Repository",
             "url": "https://github.com/example/find-this.git",
-            "branch": "main"
-        }
+            "branch": "main",
+        },
     )
 
     assert create_response.status_code == 200
 
     created_repository = create_response.json()
 
-    response = client.get(
-        f"/projects/{project.id}/repositories/"
-        f"{created_repository['id']}"
-    )
+    response = client.get(f"/projects/{project.id}/repositories/{created_repository['id']}")
 
     assert response.status_code == 200
 
@@ -322,13 +277,11 @@ def test_get_repository_by_id_wrong_project_api(client, db_session):
     from app.models import Project
 
     project_1 = Project(
-        name="API Wrong Project One",
-        description="First project for wrong-project test"
+        name="API Wrong Project One", description="First project for wrong-project test"
     )
 
     project_2 = Project(
-        name="API Wrong Project Two",
-        description="Second project for wrong-project test"
+        name="API Wrong Project Two", description="Second project for wrong-project test"
     )
 
     db_session.add_all([project_1, project_2])
@@ -341,17 +294,15 @@ def test_get_repository_by_id_wrong_project_api(client, db_session):
         json={
             "name": "Scoped Repository",
             "url": "https://github.com/example/scoped-repository.git",
-            "branch": "main"
-        }
+            "branch": "main",
+        },
     )
 
     assert create_response.status_code == 200
 
     repository_id = create_response.json()["id"]
 
-    response = client.get(
-        f"/projects/{project_2.id}/repositories/{repository_id}"
-    )
+    response = client.get(f"/projects/{project_2.id}/repositories/{repository_id}")
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Repository not found"
@@ -361,8 +312,7 @@ def test_update_repository_api(client, db_session):
     from app.models import Project
 
     project = Project(
-        name="API Update Repository Project",
-        description="Project for repository update test"
+        name="API Update Repository Project", description="Project for repository update test"
     )
 
     db_session.add(project)
@@ -374,8 +324,8 @@ def test_update_repository_api(client, db_session):
         json={
             "name": "Original Repository",
             "url": "https://github.com/example/original.git",
-            "branch": "main"
-        }
+            "branch": "main",
+        },
     )
 
     assert create_response.status_code == 200
@@ -387,8 +337,8 @@ def test_update_repository_api(client, db_session):
         json={
             "name": "Updated Repository",
             "url": "https://github.com/example/updated.git",
-            "branch": "develop"
-        }
+            "branch": "develop",
+        },
     )
 
     assert response.status_code == 200
@@ -405,15 +355,9 @@ def test_update_repository_api(client, db_session):
 def test_update_repository_wrong_project_api(client, db_session):
     from app.models import Project
 
-    project_1 = Project(
-        name="API Update Wrong Project One",
-        description="First update project"
-    )
+    project_1 = Project(name="API Update Wrong Project One", description="First update project")
 
-    project_2 = Project(
-        name="API Update Wrong Project Two",
-        description="Second update project"
-    )
+    project_2 = Project(name="API Update Wrong Project Two", description="Second update project")
 
     db_session.add_all([project_1, project_2])
     db_session.commit()
@@ -425,8 +369,8 @@ def test_update_repository_wrong_project_api(client, db_session):
         json={
             "name": "Original Repository",
             "url": "https://github.com/example/original.git",
-            "branch": "main"
-        }
+            "branch": "main",
+        },
     )
 
     assert create_response.status_code == 200
@@ -438,16 +382,14 @@ def test_update_repository_wrong_project_api(client, db_session):
         json={
             "name": "Should Not Update",
             "url": "https://github.com/example/should-not-update.git",
-            "branch": "develop"
-        }
+            "branch": "develop",
+        },
     )
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Repository not found"
 
-    get_response = client.get(
-        f"/projects/{project_1.id}/repositories/{repository_id}"
-    )
+    get_response = client.get(f"/projects/{project_1.id}/repositories/{repository_id}")
 
     assert get_response.status_code == 200
 
@@ -462,8 +404,7 @@ def test_delete_repository_api(client, db_session):
     from app.models import Project
 
     project = Project(
-        name="API Delete Repository Project",
-        description="Project for repository delete test"
+        name="API Delete Repository Project", description="Project for repository delete test"
     )
 
     db_session.add(project)
@@ -475,17 +416,15 @@ def test_delete_repository_api(client, db_session):
         json={
             "name": "Delete Repository",
             "url": "https://github.com/example/delete-repository.git",
-            "branch": "main"
-        }
+            "branch": "main",
+        },
     )
 
     assert create_response.status_code == 200
 
     repository = create_response.json()
 
-    response = client.delete(
-        f"/projects/{project.id}/repositories/{repository['id']}"
-    )
+    response = client.delete(f"/projects/{project.id}/repositories/{repository['id']}")
 
     assert response.status_code == 200
 
@@ -497,9 +436,7 @@ def test_delete_repository_api(client, db_session):
     assert data["url"] == "https://github.com/example/delete-repository.git"
     assert data["branch"] == "main"
 
-    get_response = client.get(
-        f"/projects/{project.id}/repositories/{repository['id']}"
-    )
+    get_response = client.get(f"/projects/{project.id}/repositories/{repository['id']}")
 
     assert get_response.status_code == 404
     assert get_response.json()["detail"] == "Repository not found"
@@ -508,15 +445,9 @@ def test_delete_repository_api(client, db_session):
 def test_delete_repository_wrong_project_api(client, db_session):
     from app.models import Project
 
-    project_1 = Project(
-        name="API Delete Wrong Project One",
-        description="First delete project"
-    )
+    project_1 = Project(name="API Delete Wrong Project One", description="First delete project")
 
-    project_2 = Project(
-        name="API Delete Wrong Project Two",
-        description="Second delete project"
-    )
+    project_2 = Project(name="API Delete Wrong Project Two", description="Second delete project")
 
     db_session.add_all([project_1, project_2])
     db_session.commit()
@@ -528,24 +459,20 @@ def test_delete_repository_wrong_project_api(client, db_session):
         json={
             "name": "Repository To Protect",
             "url": "https://github.com/example/protected.git",
-            "branch": "main"
-        }
+            "branch": "main",
+        },
     )
 
     assert create_response.status_code == 200
 
     repository_id = create_response.json()["id"]
 
-    response = client.delete(
-        f"/projects/{project_2.id}/repositories/{repository_id}"
-    )
+    response = client.delete(f"/projects/{project_2.id}/repositories/{repository_id}")
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Repository not found"
 
-    get_response = client.get(
-        f"/projects/{project_1.id}/repositories/{repository_id}"
-    )
+    get_response = client.get(f"/projects/{project_1.id}/repositories/{repository_id}")
 
     assert get_response.status_code == 200
 

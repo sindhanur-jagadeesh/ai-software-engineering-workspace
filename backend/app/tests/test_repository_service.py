@@ -1,5 +1,4 @@
 import pytest
-
 from fastapi import HTTPException
 
 from app.models import Project
@@ -8,8 +7,7 @@ from app.services.repository_service import RepositoryService
 
 def test_create_repository_service(db_session):
     project = Project(
-        name="Service Repository Project",
-        description="Project for repository service test"
+        name="Service Repository Project", description="Project for repository service test"
     )
 
     db_session.add(project)
@@ -23,7 +21,7 @@ def test_create_repository_service(db_session):
         project_id=project.id,
         name="Service Test Repository",
         url="https://github.com/example/service-test-repository.git",
-        branch="main"
+        branch="main",
     )
 
     assert repository.id is not None
@@ -42,7 +40,7 @@ def test_create_repository_service_project_not_found(db_session):
             project_id=999999,
             name="Invalid Project Repository",
             url="https://github.com/example/invalid-project.git",
-            branch="main"
+            branch="main",
         )
 
     assert exc_info.value.status_code == 404
@@ -52,7 +50,7 @@ def test_create_repository_service_project_not_found(db_session):
 def test_get_repositories_service(db_session):
     project = Project(
         name="Service Repository List Project",
-        description="Project for repository list service test"
+        description="Project for repository list service test",
     )
 
     db_session.add(project)
@@ -66,7 +64,7 @@ def test_get_repositories_service(db_session):
         project_id=project.id,
         name="Service Repository One",
         url="https://github.com/example/service-repository-one.git",
-        branch="main"
+        branch="main",
     )
 
     service.create_repository(
@@ -74,13 +72,10 @@ def test_get_repositories_service(db_session):
         project_id=project.id,
         name="Service Repository Two",
         url="https://github.com/example/service-repository-two.git",
-        branch="develop"
+        branch="develop",
     )
 
-    repositories = service.get_repositories(
-        db=db_session,
-        project_id=project.id
-    )
+    repositories = service.get_repositories(db=db_session, project_id=project.id)
 
     assert len(repositories) == 2
     assert repositories[0].name == "Service Repository One"
@@ -92,7 +87,7 @@ def test_get_repositories_service(db_session):
 def test_get_repository_by_id_service(db_session):
     project = Project(
         name="Service Repository Lookup Project",
-        description="Project for repository lookup service test"
+        description="Project for repository lookup service test",
     )
 
     db_session.add(project)
@@ -106,13 +101,11 @@ def test_get_repository_by_id_service(db_session):
         project_id=project.id,
         name="Find Service Repository",
         url="https://github.com/example/find-service-repository.git",
-        branch="main"
+        branch="main",
     )
 
     repository = service.get_repository_by_id(
-        db=db_session,
-        project_id=project.id,
-        repository_id=created_repository.id
+        db=db_session, project_id=project.id, repository_id=created_repository.id
     )
 
     assert repository is not None
@@ -127,26 +120,16 @@ def test_get_repository_by_id_service_not_found(db_session):
     service = RepositoryService()
 
     with pytest.raises(HTTPException) as exc_info:
-        service.get_repository_by_id(
-            db=db_session,
-            project_id=999999,
-            repository_id=999999
-        )
+        service.get_repository_by_id(db=db_session, project_id=999999, repository_id=999999)
 
     assert exc_info.value.status_code == 404
     assert exc_info.value.detail == "Repository not found"
 
 
 def test_get_repository_by_id_service_wrong_project(db_session):
-    project_1 = Project(
-        name="Service Project One",
-        description="Service Project One Description"
-    )
+    project_1 = Project(name="Service Project One", description="Service Project One Description")
 
-    project_2 = Project(
-        name="Service Project Two",
-        description="Service Project Two Description"
-    )
+    project_2 = Project(name="Service Project Two", description="Service Project Two Description")
 
     db_session.add_all([project_1, project_2])
     db_session.commit()
@@ -160,14 +143,12 @@ def test_get_repository_by_id_service_wrong_project(db_session):
         project_id=project_1.id,
         name="Service Scoped Repository",
         url="https://github.com/example/service-scoped-repository.git",
-        branch="main"
+        branch="main",
     )
 
     with pytest.raises(HTTPException) as exc_info:
         service.get_repository_by_id(
-            db=db_session,
-            project_id=project_2.id,
-            repository_id=created_repository.id
+            db=db_session, project_id=project_2.id, repository_id=created_repository.id
         )
 
     assert exc_info.value.status_code == 404
@@ -177,7 +158,7 @@ def test_get_repository_by_id_service_wrong_project(db_session):
 def test_update_repository_service(db_session):
     project = Project(
         name="Service Repository Update Project",
-        description="Project for repository update service test"
+        description="Project for repository update service test",
     )
 
     db_session.add(project)
@@ -191,7 +172,7 @@ def test_update_repository_service(db_session):
         project_id=project.id,
         name="Original Service Repository",
         url="https://github.com/example/original-service-repository.git",
-        branch="main"
+        branch="main",
     )
 
     updated_repository = service.update_repository(
@@ -200,7 +181,7 @@ def test_update_repository_service(db_session):
         repository_id=created_repository.id,
         name="Updated Service Repository",
         url="https://github.com/example/updated-service-repository.git",
-        branch="develop"
+        branch="develop",
     )
 
     assert updated_repository is not None
@@ -221,7 +202,7 @@ def test_update_repository_service_not_found(db_session):
             repository_id=999999,
             name="Does Not Exist",
             url="https://github.com/example/does-not-exist.git",
-            branch="main"
+            branch="main",
         )
 
     assert exc_info.value.status_code == 404
@@ -230,13 +211,11 @@ def test_update_repository_service_not_found(db_session):
 
 def test_update_repository_service_wrong_project(db_session):
     project_1 = Project(
-        name="Service Update Project One",
-        description="Service Update Project One Description"
+        name="Service Update Project One", description="Service Update Project One Description"
     )
 
     project_2 = Project(
-        name="Service Update Project Two",
-        description="Service Update Project Two Description"
+        name="Service Update Project Two", description="Service Update Project Two Description"
     )
 
     db_session.add_all([project_1, project_2])
@@ -251,7 +230,7 @@ def test_update_repository_service_wrong_project(db_session):
         project_id=project_1.id,
         name="Original Service Repository",
         url="https://github.com/example/original-service.git",
-        branch="main"
+        branch="main",
     )
 
     with pytest.raises(HTTPException) as exc_info:
@@ -261,16 +240,14 @@ def test_update_repository_service_wrong_project(db_session):
             repository_id=created_repository.id,
             name="Should Not Update",
             url="https://github.com/example/should-not-update.git",
-            branch="develop"
+            branch="develop",
         )
 
     assert exc_info.value.status_code == 404
     assert exc_info.value.detail == "Repository not found"
 
     unchanged_repository = service.get_repository_by_id(
-        db=db_session,
-        project_id=project_1.id,
-        repository_id=created_repository.id
+        db=db_session, project_id=project_1.id, repository_id=created_repository.id
     )
 
     assert unchanged_repository.name == "Original Service Repository"
@@ -281,7 +258,7 @@ def test_update_repository_service_wrong_project(db_session):
 def test_delete_repository_service(db_session):
     project = Project(
         name="Service Repository Delete Project",
-        description="Project for repository delete service test"
+        description="Project for repository delete service test",
     )
 
     db_session.add(project)
@@ -295,13 +272,11 @@ def test_delete_repository_service(db_session):
         project_id=project.id,
         name="Delete Service Repository",
         url="https://github.com/example/delete-service-repository.git",
-        branch="main"
+        branch="main",
     )
 
     deleted_repository = service.delete_repository(
-        db=db_session,
-        project_id=project.id,
-        repository_id=created_repository.id
+        db=db_session, project_id=project.id, repository_id=created_repository.id
     )
 
     assert deleted_repository is not None
@@ -310,9 +285,7 @@ def test_delete_repository_service(db_session):
 
     with pytest.raises(HTTPException) as exc_info:
         service.get_repository_by_id(
-            db=db_session,
-            project_id=project.id,
-            repository_id=created_repository.id
+            db=db_session, project_id=project.id, repository_id=created_repository.id
         )
 
     assert exc_info.value.status_code == 404
@@ -323,11 +296,7 @@ def test_delete_repository_service_not_found(db_session):
     service = RepositoryService()
 
     with pytest.raises(HTTPException) as exc_info:
-        service.delete_repository(
-            db=db_session,
-            project_id=999999,
-            repository_id=999999
-        )
+        service.delete_repository(db=db_session, project_id=999999, repository_id=999999)
 
     assert exc_info.value.status_code == 404
     assert exc_info.value.detail == "Repository not found"
@@ -335,13 +304,11 @@ def test_delete_repository_service_not_found(db_session):
 
 def test_delete_repository_service_wrong_project(db_session):
     project_1 = Project(
-        name="Service Delete Project One",
-        description="Service Delete Project One Description"
+        name="Service Delete Project One", description="Service Delete Project One Description"
     )
 
     project_2 = Project(
-        name="Service Delete Project Two",
-        description="Service Delete Project Two Description"
+        name="Service Delete Project Two", description="Service Delete Project Two Description"
     )
 
     db_session.add_all([project_1, project_2])
@@ -356,23 +323,19 @@ def test_delete_repository_service_wrong_project(db_session):
         project_id=project_1.id,
         name="Service Delete Repository",
         url="https://github.com/example/service-delete-repository.git",
-        branch="main"
+        branch="main",
     )
 
     with pytest.raises(HTTPException) as exc_info:
         service.delete_repository(
-            db=db_session,
-            project_id=project_2.id,
-            repository_id=created_repository.id
+            db=db_session, project_id=project_2.id, repository_id=created_repository.id
         )
 
     assert exc_info.value.status_code == 404
     assert exc_info.value.detail == "Repository not found"
 
     unchanged_repository = service.get_repository_by_id(
-        db=db_session,
-        project_id=project_1.id,
-        repository_id=created_repository.id
+        db=db_session, project_id=project_1.id, repository_id=created_repository.id
     )
 
     assert unchanged_repository is not None

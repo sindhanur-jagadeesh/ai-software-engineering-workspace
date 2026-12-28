@@ -20,9 +20,7 @@ def test_file_scanner_accepts_custom_excluded_directories():
         "custom_directory",
     }
 
-    scanner = FileScanner(
-        excluded_directories=excluded_directories
-    )
+    scanner = FileScanner(excluded_directories=excluded_directories)
 
     assert scanner.excluded_directories == excluded_directories
 
@@ -35,38 +33,21 @@ def test_file_scanner_returns_files_and_excludes_directories(tmp_path):
     (repository_path / "node_modules").mkdir()
     (repository_path / "__pycache__").mkdir()
 
-    (repository_path / "README.md").write_text(
-        "# Test Repository",
-        encoding="utf-8"
-    )
+    (repository_path / "README.md").write_text("# Test Repository", encoding="utf-8")
 
-    (repository_path / "src" / "main.py").write_text(
-        "print('hello')",
-        encoding="utf-8"
-    )
+    (repository_path / "src" / "main.py").write_text("print('hello')", encoding="utf-8")
 
-    (repository_path / ".git" / "config").write_text(
-        "git config",
-        encoding="utf-8"
-    )
+    (repository_path / ".git" / "config").write_text("git config", encoding="utf-8")
 
-    (repository_path / "node_modules" / "package.js").write_text(
-        "module",
-        encoding="utf-8"
-    )
+    (repository_path / "node_modules" / "package.js").write_text("module", encoding="utf-8")
 
-    (repository_path / "__pycache__" / "cache.pyc").write_bytes(
-        b"cache"
-    )
+    (repository_path / "__pycache__" / "cache.pyc").write_bytes(b"cache")
 
     scanner = FileScanner()
 
     files = scanner.scan(repository_path)
 
-    relative_files = {
-        path.relative_to(repository_path)
-        for path in files
-    }
+    relative_files = {path.relative_to(repository_path) for path in files}
 
     assert relative_files == {
         Path("README.md"),
@@ -87,10 +68,7 @@ def test_file_scanner_raises_for_file_path(tmp_path):
     scanner = FileScanner()
 
     file_path = tmp_path / "repository.txt"
-    file_path.write_text(
-        "not a repository",
-        encoding="utf-8"
-    )
+    file_path.write_text("not a repository", encoding="utf-8")
 
     with pytest.raises(NotADirectoryError):
         scanner.scan(file_path)

@@ -3,11 +3,7 @@ from app.indexing.indexable_document import IndexableDocument
 
 
 class IndexableDocumentBuilder:
-
-    def build(
-        self,
-        document: CodeDocument
-    ) -> IndexableDocument:
+    def build(self, document: CodeDocument) -> IndexableDocument:
 
         if not document.relative_path.strip():
             raise ValueError("Document relative path cannot be empty")
@@ -22,15 +18,9 @@ class IndexableDocumentBuilder:
             raise ValueError("Document start line must be at least 1")
 
         if document.end_line < document.start_line:
-            raise ValueError(
-                "Document end line cannot be before start line"
-            )
+            raise ValueError("Document end line cannot be before start line")
 
-        document_id = (
-            f"{document.relative_path}:"
-            f"{document.start_line}-"
-            f"{document.end_line}"
-        )
+        document_id = f"{document.relative_path}:{document.start_line}-{document.end_line}"
 
         if not document_id.strip():
             raise ValueError("Document ID cannot be empty")
@@ -41,5 +31,5 @@ class IndexableDocumentBuilder:
             relative_path=document.relative_path,
             language=document.language,
             start_line=document.start_line,
-            end_line=document.end_line
+            end_line=document.end_line,
         )

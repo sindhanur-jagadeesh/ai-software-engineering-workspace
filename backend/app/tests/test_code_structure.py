@@ -13,7 +13,7 @@ def test_extract_functions_from_python_ast(tmp_path):
         "\n"
         "async def fetch_data():\n"
         "    return 'data'\n",
-        encoding="utf-8"
+        encoding="utf-8",
     )
 
     parser = CodeParser()
@@ -33,10 +33,7 @@ def test_extract_functions_from_python_ast(tmp_path):
 
 
 def test_extract_functions_returns_empty_list_when_no_functions():
-    tree = ast.parse(
-        "x = 10\n"
-        "print(x)\n"
-    )
+    tree = ast.parse("x = 10\nprint(x)\n")
 
     extractor = CodeStructureExtractor()
 
@@ -46,13 +43,7 @@ def test_extract_functions_returns_empty_list_when_no_functions():
 
 
 def test_extract_classes_from_python_ast():
-    tree = ast.parse(
-        "class User:\n"
-        "    pass\n"
-        "\n"
-        "class Admin(User):\n"
-        "    pass\n"
-    )
+    tree = ast.parse("class User:\n    pass\n\nclass Admin(User):\n    pass\n")
 
     extractor = CodeStructureExtractor()
 
@@ -68,10 +59,7 @@ def test_extract_classes_from_python_ast():
 
 
 def test_extract_classes_returns_empty_list_when_no_classes():
-    tree = ast.parse(
-        "def hello():\n"
-        "    return 'hello'\n"
-    )
+    tree = ast.parse("def hello():\n    return 'hello'\n")
 
     extractor = CodeStructureExtractor()
 
@@ -82,10 +70,7 @@ def test_extract_classes_returns_empty_list_when_no_classes():
 
 def test_extract_imports_from_python_ast():
     tree = ast.parse(
-        "import os\n"
-        "import sys\n"
-        "from pathlib import Path\n"
-        "from app.services import ProjectService\n"
+        "import os\nimport sys\nfrom pathlib import Path\nfrom app.services import ProjectService\n"
     )
 
     extractor = CodeStructureExtractor()
@@ -101,10 +86,7 @@ def test_extract_imports_from_python_ast():
 
 
 def test_extract_imports_returns_empty_list_when_no_imports():
-    tree = ast.parse(
-        "def hello():\n"
-        "    return 'hello'\n"
-    )
+    tree = ast.parse("def hello():\n    return 'hello'\n")
 
     extractor = CodeStructureExtractor()
 

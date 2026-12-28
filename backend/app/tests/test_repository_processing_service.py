@@ -8,20 +8,43 @@ from app.services.repository_service import RepositoryService
 
 def _fake_processor_factory(exception):
     class FakeProcessor:
-        def __init__(self, workspace_root, repository_id=None):
+        def __init__(self, workspace_root, repository_id=None, attempt_id=None):
             self.workspace_root = workspace_root
             self.repository_id = repository_id
+            self.attempt_id = attempt_id
             self.exception = exception
 
-        def process_repository(self, repository_url):
+        def process_repository(self, repository_url, branch="main"):
             if self.exception is not None:
                 raise self.exception
 
+            structure = {
+                "total_files": 0,
+                "languages": [],
+                "files_by_language": {},
+            }
             return {
                 "repository_path": self.workspace_root,
                 "files": [],
-                "structure": None,
+                "structure": structure,
                 "indexable_documents": [],
+                "analysis": {
+                    "schema_version": "1.0",
+                    "analyzed_url": repository_url,
+                    "analyzed_branch": branch,
+                    "commit_sha": None,
+                    "processing_duration_ms": 0,
+                    "file_count": 0,
+                    "skipped_file_count": 0,
+                    "function_count": 0,
+                    "class_count": 0,
+                    "import_count": 0,
+                    "chunk_count": 0,
+                    "indexable_document_count": 0,
+                    "language_distribution": {},
+                    "structure": structure,
+                    "file_summaries": [],
+                },
             }
 
     return FakeProcessor

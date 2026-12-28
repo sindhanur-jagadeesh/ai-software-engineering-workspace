@@ -2,7 +2,6 @@ from pathlib import Path
 
 
 class LanguageDetector:
-
     LANGUAGE_MAP = {
         ".py": "Python",
         ".js": "JavaScript",
@@ -19,7 +18,4 @@ class LanguageDetector:
     def detect(self, file_path: Path) -> str:
         extension = file_path.suffix.lower()
 
-        return self.LANGUAGE_MAP.get(
-            extension,
-            "Unknown"
-        )
+        return self.LANGUAGE_MAP.get(extension, "Unknown")

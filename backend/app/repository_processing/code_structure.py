@@ -2,7 +2,6 @@ import ast
 
 
 class CodeStructureExtractor:
-
     def extract_functions(self, tree: ast.AST):
         functions = []
 

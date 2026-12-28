@@ -4,20 +4,16 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
-
 load_dotenv()
-
 
 DATABASE_URL = os.getenv("DATABASE_URL")
 
-
-engine = create_engine(DATABASE_URL)
-
+engine = create_engine(DATABASE_URL) if DATABASE_URL else None
 
 SessionLocal = sessionmaker(
     autocommit=False,
     autoflush=False,
-    bind=engine
+    bind=engine,
 )
 
 
@@ -26,8 +22,9 @@ class Base(DeclarativeBase):
 
 
 def get_db():
+    if engine is None:
+        raise RuntimeError("DATABASE_URL is not configured. Set DATABASE_URL in the environment.")
     db = SessionLocal()
-
     try:
         yield db
     finally:

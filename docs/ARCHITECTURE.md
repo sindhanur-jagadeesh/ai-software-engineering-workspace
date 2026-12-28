@@ -26,19 +26,19 @@ Nested, bounded summary payloads (`language_distribution`, `structure`, `file_su
 
 ## Processing Pipeline
 
-1. **Acquire (`RepositoryAcquirer`)**: Validates URL/branch/host/SSRF rules, clones into `<workspace_root>/<repository_id>` with shallow depth and hardened Git flags, and resolves `HEAD` commit SHA.
+1. **Acquire (`RepositoryAcquirer`)**: Validates URL/branch/host/SSRF rules and `attempt_id`, clones into an isolated attempt workspace (`<workspace_root>/<repository_id>/attempts/<attempt_id>`) with shallow depth and hardened Git flags, and resolves `HEAD` commit SHA.
 2. **Scan (`FileScanner`)**: Walks the repository excluding build/dependency/cache directories, symlinks, sensitive filenames, and files exceeding size/count/total-byte limits.
 3. **Read & Detect (`FileContentReader`, `LanguageDetector`)**: Skips binary/non-UTF-8 files gracefully and maps file extensions to language names.
 4. **Chunk & Prepare Documents (`CodeChunker`, `CodeDocumentBuilder`, `IndexableDocumentBuilder`)**: Splits content into line-bounded chunks, builds `CodeDocument` and `IndexableDocument` records, and validates unique document IDs (`IndexableDocumentCollectionValidator`).
 5. **Parse Python AST (`CodeParser`, `CodeStructureExtractor`)**: Extracts functions (sync/async), classes, and imports. `SyntaxError` is captured per-file as `parse_error` without aborting the entire repository.
-6. **Persist Atomically (`RepositoryService`)**: Persists `RepositoryAnalysis` and flips `Repository.status = 'completed'` in the same database transaction, conditioned on `processing_attempt_id`, `url`, and `branch` still matching.
+6. **Validate & Persist Atomically (`RepositoryService`)**: Strictly validates the processor output via `AnalysisPayload` (matching target `url` and `branch`), then persists `RepositoryAnalysis` and flips `Repository.status = 'completed'` in the same database transaction conditioned on `processing_attempt_id`, `url`, and `branch`. Only after commit are stale sibling attempt directories pruned.
 
 ## Concurrency & Failure Handling
 
 - **Atomic state transition**: `UPDATE repositories SET status = 'processing', processing_attempt_id = :id, processing_started_at = :now WHERE id = :repo_id AND (status IN ('pending', 'failed') OR (status = 'processing' AND processing_started_at < :stale_cutoff))`.
 - **Stale recovery**: Interrupted `processing` runs older than `REPOSITORY_PROCESSING_STALE_SECONDS` (default `600s`) can be reclaimed by a new attempt.
 - **Supersession protection**: Final completion/failure writes verify `processing_attempt_id`, preventing a delayed older attempt from overwriting a newer attempt's state or analysis results.
-- **Metadata invalidation**: Updating `url` or `branch` resets `status` to `pending`, deletes stale analysis results, and removes the old workspace directory. Updates and deletes are blocked (`409`) while `processing`.
+- **Metadata invalidation & TOCTOU protection**: `update_repository` and `delete_repository` acquire a PostgreSQL row-level lock (`SELECT ... FOR UPDATE`) and execute conditional `status != 'processing'` statements. Updating `url` or `branch` resets `status` to `pending` and deletes stale analysis results in the **same transaction**. Updates and deletes are blocked (`409`) while `processing`.
 - **Synchronous execution**: `POST .../process` executes synchronously inside the HTTP request lifecycle; no external queue (Redis/Celery) is introduced at this stage.
 
 ## Trade-Offs & Future Scalability

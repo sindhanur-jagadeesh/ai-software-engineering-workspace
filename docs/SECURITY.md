@@ -20,8 +20,9 @@ This backend is designed to ingest and statically analyze untrusted Git reposito
 - Shallow cloning (`REPOSITORY_CLONE_DEPTH=1`) and explicit subprocess timeouts (`REPOSITORY_CLONE_TIMEOUT_SECONDS=60`) limit resource consumption. Partial directories are removed safely on failure or timeout.
 
 ### Workspace Containment & Scanning Limits
-- Each repository is cloned into `<REPOSITORY_WORKSPACE_ROOT>/<repository_id>`.
-- Resolved destination paths and scanned file paths are verified to stay strictly within their respective roots.
+- Each repository processing attempt is isolated in `<REPOSITORY_WORKSPACE_ROOT>/<repository_id>/attempts/<attempt_id>`, preventing stale or superseded attempts from deleting or modifying another attempt's workspace. `attempt_id` is validated against a strict safe regex.
+- Resolved destination paths and scanned file paths are verified to stay strictly within their respective roots, and symlink path components are rejected before resolution or deletion.
+- Docker Compose binds the API port exclusively to `127.0.0.1:8000:8000` by default since authentication is not yet implemented.
 - Symlinks (both files and parent directory components) are skipped to prevent escaping the repository root.
 - Excluded directories include `.git`, `__pycache__`, `node_modules`, `.venv`, `venv`, `env`, `build`, `dist`, caches, and coverage artifacts.
 - Sensitive filenames (`.env`, `.env.*` except `.env.example`, `id_rsa`, `id_ed25519`, `credentials.json`, `secrets.json`, `.npmrc`, `.pypirc`, `.netrc`) and key/certificate extensions (`.pem`, `.key`, `.p12`, `.pfx`, `.jks`, `.kdbx`, `.ppk`, `.keystore`) are skipped.

@@ -115,9 +115,11 @@ stateDiagram-v2
 
 ## Engineering Highlights
 
-- **Atomic analysis persistence**: `RepositoryAnalysis` and `status = "completed"` commit in the same transaction, conditioned on `processing_attempt_id`, `url`, and `branch` still matching.
-- **No lost outputs or stale reads**: Changing `url` or `branch` resets the repository to `pending`, deletes stale analysis rows, and clears the old workspace directory.
-- **Defense-in-depth ingestion security**: Subprocess argument lists (`shell=False`), option terminator `--`, disabled hooks/symlinks/submodules/redirects, SSRF IP checks, sensitive-file exclusion, and error sanitization.
+- **Atomic analysis persistence**: Processor outputs are validated strictly against `AnalysisPayload` (matching target `url` and `branch`, non-negative counts, valid structure and file summaries) before `RepositoryAnalysis` and `status = "completed"` commit in the same transaction, conditioned on `processing_attempt_id`. Missing or malformed payloads fail the run (`500`) without writing completion state.
+- **Attempt-specific workspace isolation**: Active runs clone into `<workspace>/<repository_id>/attempts/<attempt_id>`, preventing stale or superseded attempts from colliding with, overwriting, or deleting an active attempt's workspace.
+- **TOCTOU-safe metadata updates & deletion**: `update_repository` and `delete_repository` use PostgreSQL row-level locking (`SELECT ... FOR UPDATE`) plus conditional `status != 'processing'` predicates, and commit metadata changes and analysis invalidation in a single transaction.
+- **No lost outputs or stale reads**: Changing `url` or `branch` resets the repository to `pending`, deletes stale analysis rows atomically, and clears the old workspace directory.
+- **Defense-in-depth ingestion security**: Subprocess argument lists (`shell=False`), option terminator `--`, disabled hooks/symlinks/submodules/redirects, SSRF IP checks, symlink-safe workspace cleanup, sensitive-file exclusion, and error sanitization.
 - **Fail-closed test database guard**: Destructive `drop_all()` test setup refuses to run if `TEST_DATABASE_URL` is missing, matches `DATABASE_URL`, or lacks a test database identifier.
 
 ## Technology Stack
@@ -261,13 +263,14 @@ pytest --cov=app --cov-report=term-missing
 
 ### Verified Local Results (Python 3.13.7, disposable SQLite test DB)
 - **Baseline (before upgrade):** 136 tests collected, 136 passed (134 inside sandbox + 2 MSYS2 `git clone` tests outside sandbox)
-- **Final suite:** **172 collected, 172 passed, 0 failed, 0 skipped** (+36 new tests covering analysis persistence, migrations, branch selection, stale/supersession guards, security/SSRF/limits, and test DB safety)
-- **Measured coverage:** **92%** (`1057` statements, `82` missed)
-  - Notable uncovered code: legacy deprecated `app/database_init.py` (0%), `app/database.py` `get_db()` generator lines (overridden in API tests), and rare OS/error branches in `config.py`, `file_scanner.py`, `repository_acquirer.py`, and `repository_service.py`.
-- **Ruff lint & format:** `All checks passed!`, `66 files already formatted`
+- **Final suite (local SQLite):** **191 collected, 189 passed, 0 failed, 2 skipped** (symlink creation skipped on unprivileged Windows; PostgreSQL row-locking concurrency test runs against PostgreSQL 16 in CI)
+- **Measured coverage:** **92%** (`1178` statements, `96` missed)
+  - Notable uncovered code: legacy deprecated `app/database_init.py` (0%), `app/database.py` `get_db()` generator lines (overridden in API tests), and rare OS/error branches in `config.py`, `file_scanner.py`, `repository_acquirer.py`, `repositories/analysis_repository.py`, and `repository_service.py`.
+- **Ruff lint & format:** `All checks passed!`, `67 files already formatted`
+- **Docker Compose syntax (`docker compose config --quiet`):** Valid (binds `127.0.0.1:8000:8000` loopback only)
 - **Demo script (`scripts/run_demo.py`):** Passed end-to-end (6 files, 8 functions, 2 classes, 6 imports, duplicate `409 Conflict`)
 
-PostgreSQL 16 execution and Alembic `upgrade → downgrade → upgrade` are verified in GitHub Actions CI. Local `docker compose up --build` could not be executed in this environment because the Docker Desktop daemon was not running.
+PostgreSQL 16 execution, symlink protection, concurrent `process` vs `update`/`delete` locking tests, and Alembic `upgrade → downgrade → upgrade` are executed in GitHub Actions CI. Local `docker compose up --build` runtime verification remains pending because the Docker Desktop daemon was not running in this environment.
 
 ## CI Workflow
 
@@ -338,7 +341,7 @@ See [`docs/SECURITY.md`](docs/SECURITY.md) for full details on URL/SSRF protecti
 - Python AST extraction covers only Python files; other languages receive metadata, language detection, and line-based chunking only.
 - Raw file contents and chunk bodies are not persisted yet (only bounded metadata summaries).
 - DNS resolution checks reduce SSRF risk but do not replace egress firewalls against DNS rebinding.
-- Local Docker daemon was stopped during this upgrade, so `docker compose up --build` was not verified locally.
+- Local Docker daemon was stopped during this audit; `docker compose config --quiet` validated the Compose file (bound to `127.0.0.1:8000:8000`), while live `docker compose up --build` runtime verification remains pending.
 
 ## Future Roadmap (Not Yet Implemented)
 

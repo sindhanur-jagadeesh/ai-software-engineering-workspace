@@ -18,7 +18,15 @@ from app.config import (
 # Safe branch-name pattern: alphanumeric start, forbids spaces, control chars,
 # leading '-', git revision operators (~^:?*[\), and shell metacharacters.
 _BRANCH_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/\-]{0,254}$")
+_ATTEMPT_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_\-]{0,63}$")
 _CREDENTIAL_URL_PATTERN = re.compile(r"(https?://)[^@\s/]+@", re.IGNORECASE)
+
+
+def validate_attempt_id(attempt_id: str) -> str:
+    """Validate an attempt identifier used for attempt-scoped workspace isolation."""
+    if not isinstance(attempt_id, str) or not _ATTEMPT_ID_PATTERN.fullmatch(attempt_id):
+        raise ValueError("Invalid processing attempt ID")
+    return attempt_id
 
 
 def validate_branch_name(branch: str) -> str:
@@ -91,6 +99,13 @@ class RepositoryAcquirer:
 
     def _assert_within_workspace(self, repository_path: Path) -> None:
         workspace_root = self.workspace_root.resolve()
+        # Reject symlinked segments between workspace_root and target before resolving.
+        candidate = repository_path
+        while candidate != self.workspace_root and candidate != candidate.parent:
+            if candidate.is_symlink():
+                raise ValueError("Repository destination cannot traverse symlinks")
+            candidate = candidate.parent
+
         resolved_path = repository_path.resolve()
         if resolved_path != workspace_root and workspace_root not in resolved_path.parents:
             raise ValueError("Repository destination escapes the workspace root")
@@ -240,11 +255,30 @@ class RepositoryAcquirer:
     def safe_remove_workspace_path(self, repository_path: Path) -> None:
         """Delete a repository workspace directory only if strictly inside workspace_root."""
         workspace_root = self.workspace_root.resolve()
+        # Never follow a symlink target when deleting workspace artifacts.
+        if repository_path.is_symlink():
+            raise ValueError("Refusing to remove symlink workspace path")
         target = repository_path.resolve()
         if target == workspace_root or workspace_root not in target.parents:
             raise ValueError("Refusing to remove path outside workspace root")
         if target.exists():
             shutil.rmtree(target)
+
+    def cleanup_stale_attempts(self, repository_id: int, keep_attempt_id: str) -> None:
+        """Best-effort removal of superseded attempt dirs, leaving keep_attempt_id untouched."""
+        self._validate_repository_id(repository_id)
+        keep_id = validate_attempt_id(keep_attempt_id)
+        attempts_dir = self.workspace_root / str(repository_id) / "attempts"
+        if not attempts_dir.exists() or attempts_dir.is_symlink():
+            return
+        self._assert_within_workspace(attempts_dir)
+        for child in attempts_dir.iterdir():
+            if child.name == keep_id or child.is_symlink():
+                continue
+            try:
+                self.safe_remove_workspace_path(child)
+            except (OSError, ValueError):
+                continue
 
     def _clone(
         self,
@@ -311,16 +345,25 @@ class RepositoryAcquirer:
         repository_url: str,
         repository_id: int | None = None,
         branch: str | None = None,
+        attempt_id: str | None = None,
     ) -> Path:
         is_local = self._validate_repository_source(repository_url)
         self._validate_clone_depth()
         self._validate_timeout()
 
         validated_branch = validate_branch_name(branch) if branch is not None else None
+        validated_attempt_id = validate_attempt_id(attempt_id) if attempt_id is not None else None
 
         if repository_id is not None:
             self._validate_repository_id(repository_id)
-            repository_path = self.workspace_root / str(repository_id)
+            if validated_attempt_id is not None:
+                # Isolate each processing attempt in its own directory so stale or
+                # superseded attempts can never collide with or delete an active clone.
+                repository_path = (
+                    self.workspace_root / str(repository_id) / "attempts" / validated_attempt_id
+                )
+            else:
+                repository_path = self.workspace_root / str(repository_id)
         else:
             parsed_url = urlparse(repository_url)
             repository_name = Path(parsed_url.path).stem
@@ -333,7 +376,8 @@ class RepositoryAcquirer:
         if repository_path.exists():
             raise FileExistsError(f"Repository destination already exists: {repository_path}")
 
-        self.workspace_root.mkdir(parents=True, exist_ok=True)
+        repository_path.parent.mkdir(parents=True, exist_ok=True)
+        self._assert_within_workspace(repository_path.parent)
         self._clone(
             repository_url,
             repository_path,

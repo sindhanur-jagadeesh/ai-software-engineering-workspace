@@ -6,19 +6,23 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from fastapi import HTTPException
-from sqlalchemy import or_, update
+from pydantic import ValidationError
+from sqlalchemy import delete, or_, select, update
 from sqlalchemy.orm import Session
 
+from app.api.analysis_schema import AnalysisPayload
 from app.config import (
     REPOSITORY_PROCESSING_STALE_SECONDS,
     REPOSITORY_WORKSPACE_ROOT,
 )
-from app.models import Repository
+from app.models import Repository, RepositoryAnalysis
 from app.repositories.analysis_repository import AnalysisRepository
 from app.repositories.project_repository import ProjectRepository
 from app.repositories.repository_repository import RepositoryRepository
 from app.repository_processing.repository_acquirer import (
+    RepositoryAcquirer,
     sanitize_error_text,
+    validate_attempt_id,
     validate_branch_name,
 )
 from app.repository_processing.repository_processor import RepositoryProcessor
@@ -41,11 +45,36 @@ class RepositoryService:
 
     def _safe_remove_repo_workspace(self, repository_id: int) -> None:
         root = Path(REPOSITORY_WORKSPACE_ROOT).resolve()
-        target = (root / str(repository_id)).resolve()
+        candidate = root / str(repository_id)
+        if candidate.is_symlink():
+            raise ValueError("Refusing to remove symlink workspace path")
+        target = candidate.resolve()
         if target == root or root not in target.parents:
             raise ValueError("Refusing to remove workspace path outside root")
         if target.exists():
             shutil.rmtree(target)
+
+    def _safe_remove_attempt_workspace(self, repository_id: int, attempt_id: str) -> None:
+        """Delete only this specific attempt's workspace directory."""
+        validated_id = validate_attempt_id(attempt_id)
+        acquirer = RepositoryAcquirer(REPOSITORY_WORKSPACE_ROOT)
+        attempt_path = (
+            Path(REPOSITORY_WORKSPACE_ROOT) / str(repository_id) / "attempts" / validated_id
+        )
+        if attempt_path.exists() and not attempt_path.is_symlink():
+            acquirer.safe_remove_workspace_path(attempt_path)
+
+    def _construct_processor(self, repository_id: int, attempt_id: str):
+        target = (
+            RepositoryProcessor.__init__
+            if inspect.isclass(RepositoryProcessor)
+            else RepositoryProcessor
+        )
+        params = inspect.signature(target).parameters
+        kwargs = {"repository_id": repository_id}
+        if "attempt_id" in params:
+            kwargs["attempt_id"] = attempt_id
+        return RepositoryProcessor(REPOSITORY_WORKSPACE_ROOT, **kwargs)
 
     def _invoke_processor(self, processor, repository_url: str, branch: str):
         process_fn = processor.process_repository
@@ -53,6 +82,35 @@ class RepositoryService:
         if "branch" in params:
             return process_fn(repository_url, branch=branch)
         return process_fn(repository_url)
+
+    def _validate_analysis_payload(
+        self,
+        result: object,
+        *,
+        expected_url: str,
+        expected_branch: str,
+    ) -> dict:
+        """Strictly validate processor output before allowing completion."""
+        if not isinstance(result, dict):
+            raise ValueError("Processor returned an invalid result (expected dict)")
+
+        raw_analysis = result.get("analysis")
+        if raw_analysis is None:
+            raise ValueError("Processor result is missing required analysis payload")
+
+        try:
+            validated = AnalysisPayload.model_validate(raw_analysis)
+        except ValidationError as exc:
+            raise ValueError(
+                f"Malformed analysis payload: {exc.error_count()} validation error(s)"
+            ) from exc
+
+        if validated.analyzed_url != expected_url:
+            raise ValueError("Analysis URL does not match target repository URL")
+        if validated.analyzed_branch != expected_branch:
+            raise ValueError("Analysis branch does not match target repository branch")
+
+        return validated.model_dump()
 
     def _fail_attempt(
         self,
@@ -78,6 +136,23 @@ class RepositoryService:
             )
         )
         db.commit()
+
+    def _lock_repository(
+        self,
+        db: Session,
+        project_id: int,
+        repository_id: int,
+    ) -> Repository | None:
+        """Lock the repository row on PostgreSQL to prevent TOCTOU races."""
+        statement = (
+            select(Repository)
+            .where(
+                Repository.id == repository_id,
+                Repository.project_id == project_id,
+            )
+            .with_for_update()
+        )
+        return db.execute(statement).scalar_one_or_none()
 
     def create_repository(
         self,
@@ -132,50 +207,73 @@ class RepositoryService:
         url: str,
         branch: str,
     ):
-        existing = self.repository_repository.get_repository_by_id(
-            db=db,
-            project_id=project_id,
-            repository_id=repository_id,
-        )
-        if existing is None:
-            raise HTTPException(status_code=404, detail="Repository not found")
-
-        if existing.status == Repository.STATUS_PROCESSING:
-            raise HTTPException(
-                status_code=409,
-                detail="Cannot update repository while it is being processed.",
-            )
-
         try:
             validated_branch = validate_branch_name(branch)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+        existing = self._lock_repository(db, project_id, repository_id)
+        if existing is None:
+            db.rollback()
+            raise HTTPException(status_code=404, detail="Repository not found")
+
+        if existing.status == Repository.STATUS_PROCESSING:
+            db.rollback()
+            raise HTTPException(
+                status_code=409,
+                detail="Cannot update repository while it is being processed.",
+            )
+
         source_changed = existing.url != url or existing.branch != validated_branch
 
-        repository = self.repository_repository.update_repository(
-            db=db,
-            project_id=project_id,
-            repository_id=repository_id,
-            name=name,
-            url=url,
-            branch=validated_branch,
-        )
-
-        # Invalidate previous analysis when source URL or branch changes so
-        # stale analysis results are never served for the new target.
+        values: dict = {
+            "name": name,
+            "url": url,
+            "branch": validated_branch,
+        }
         if source_changed:
-            self.analysis_repository.delete_by_repository_id(db, repository_id, commit=False)
-            repository.status = Repository.STATUS_PENDING
-            repository.processed_at = None
-            repository.processing_started_at = None
-            repository.processing_attempt_id = None
-            repository.processing_error = None
-            db.commit()
-            db.refresh(repository)
+            values.update(
+                status=Repository.STATUS_PENDING,
+                processed_at=None,
+                processing_started_at=None,
+                processing_attempt_id=None,
+                processing_error=None,
+            )
+
+        # Conditional update guarantees an active processing transition cannot be
+        # clobbered even on databases without SELECT ... FOR UPDATE (e.g. SQLite).
+        updated = db.execute(
+            update(Repository)
+            .where(
+                Repository.id == repository_id,
+                Repository.project_id == project_id,
+                Repository.status != Repository.STATUS_PROCESSING,
+            )
+            .values(**values)
+        )
+        if updated.rowcount != 1:
+            db.rollback()
+            current = self.repository_repository.get_repository_by_id(db, project_id, repository_id)
+            if current is None:
+                raise HTTPException(status_code=404, detail="Repository not found")
+            raise HTTPException(
+                status_code=409,
+                detail="Cannot update repository while it is being processed.",
+            )
+
+        if source_changed:
+            db.execute(
+                delete(RepositoryAnalysis).where(RepositoryAnalysis.repository_id == repository_id)
+            )
+
+        # Metadata update and analysis invalidation commit together atomically.
+        db.commit()
+
+        repository = self.repository_repository.get_repository_by_id(db, project_id, repository_id)
+        if source_changed:
             try:
                 self._safe_remove_repo_workspace(repository_id)
-            except OSError:
+            except (OSError, ValueError):
                 logger.warning("Failed to remove stale workspace for repository %s", repository_id)
 
         return repository
@@ -186,31 +284,63 @@ class RepositoryService:
         project_id: int,
         repository_id: int,
     ):
-        existing = self.repository_repository.get_repository_by_id(
-            db=db,
-            project_id=project_id,
-            repository_id=repository_id,
-        )
+        existing = self._lock_repository(db, project_id, repository_id)
         if existing is None:
+            db.rollback()
             raise HTTPException(status_code=404, detail="Repository not found")
 
         if existing.status == Repository.STATUS_PROCESSING:
+            db.rollback()
             raise HTTPException(
                 status_code=409,
                 detail="Cannot delete repository while it is being processed.",
             )
 
-        repository = self.repository_repository.delete_repository(
-            db=db,
-            project_id=project_id,
-            repository_id=repository_id,
+        # Snapshot fields for the response before deleting the row.
+        snapshot = Repository(
+            id=existing.id,
+            project_id=existing.project_id,
+            name=existing.name,
+            url=existing.url,
+            branch=existing.branch,
+            status=existing.status,
+            processed_at=existing.processed_at,
+            processing_started_at=existing.processing_started_at,
+            processing_attempt_id=existing.processing_attempt_id,
+            processing_error=existing.processing_error,
+            created_at=existing.created_at,
         )
+
+        # Delete dependent analysis inside the same transaction (safe even if DB
+        # cascade PRAGMAs are disabled) and guard against concurrent processing.
+        db.execute(
+            delete(RepositoryAnalysis).where(RepositoryAnalysis.repository_id == repository_id)
+        )
+        deleted = db.execute(
+            delete(Repository).where(
+                Repository.id == repository_id,
+                Repository.project_id == project_id,
+                Repository.status != Repository.STATUS_PROCESSING,
+            )
+        )
+        if deleted.rowcount != 1:
+            db.rollback()
+            current = self.repository_repository.get_repository_by_id(db, project_id, repository_id)
+            if current is None:
+                raise HTTPException(status_code=404, detail="Repository not found")
+            raise HTTPException(
+                status_code=409,
+                detail="Cannot delete repository while it is being processed.",
+            )
+
+        db.commit()
+
         try:
             self._safe_remove_repo_workspace(repository_id)
-        except OSError:
+        except (OSError, ValueError):
             logger.warning("Failed to remove workspace for deleted repository %s", repository_id)
 
-        return repository
+        return snapshot
 
     def process_repository(
         self,
@@ -234,7 +364,6 @@ class RepositoryService:
 
         now = datetime.now(UTC)
         stale_cutoff = now - timedelta(seconds=REPOSITORY_PROCESSING_STALE_SECONDS)
-        was_failed_retry = repository.status == Repository.STATUS_FAILED
 
         if repository.status == Repository.STATUS_PROCESSING:
             started_at = repository.processing_started_at
@@ -286,31 +415,39 @@ class RepositoryService:
                 detail="Repository is already being processed.",
             )
 
-        # When retrying a previously failed run, clear any partial workspace
-        # directory safely so retries succeed cleanly.
-        if was_failed_retry:
-            try:
-                self._safe_remove_repo_workspace(repository_id)
-            except OSError:
-                logger.warning("Could not clean partial workspace for repo %s", repository_id)
-
         try:
-            processor = RepositoryProcessor(
-                REPOSITORY_WORKSPACE_ROOT,
-                repository_id=repository_id,
-            )
+            processor = self._construct_processor(repository_id, attempt_id)
             result = self._invoke_processor(processor, target_url, target_branch)
         except FileExistsError as exc:
+            self._safe_remove_attempt_workspace(repository_id, attempt_id)
             self._fail_attempt(db, project_id, repository_id, attempt_id, str(exc))
             raise HTTPException(
                 status_code=409,
                 detail="Repository clone already exists.",
             ) from exc
         except ValueError as exc:
+            self._safe_remove_attempt_workspace(repository_id, attempt_id)
             self._fail_attempt(db, project_id, repository_id, attempt_id, str(exc))
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except Exception as exc:
             logger.exception("Processing failed for repository %s", repository_id)
+            self._safe_remove_attempt_workspace(repository_id, attempt_id)
+            self._fail_attempt(db, project_id, repository_id, attempt_id, str(exc))
+            raise HTTPException(
+                status_code=500,
+                detail="Repository processing failed.",
+            ) from exc
+
+        # Strictly require and validate analysis payload before marking completed.
+        try:
+            validated_analysis = self._validate_analysis_payload(
+                result,
+                expected_url=target_url,
+                expected_branch=target_branch,
+            )
+        except ValueError as exc:
+            logger.error("Invalid analysis payload for repository %s: %s", repository_id, exc)
+            self._safe_remove_attempt_workspace(repository_id, attempt_id)
             self._fail_attempt(db, project_id, repository_id, attempt_id, str(exc))
             raise HTTPException(
                 status_code=500,
@@ -340,27 +477,27 @@ class RepositoryService:
             )
             if claim.rowcount != 1:
                 db.rollback()
+                # Superseded attempt cleans only its OWN attempt dir, never active dirs.
+                self._safe_remove_attempt_workspace(repository_id, attempt_id)
                 raise HTTPException(
                     status_code=409,
                     detail="Processing attempt was superseded by a newer operation.",
                 )
 
-            analysis_data = result.get("analysis") if isinstance(result, dict) else None
-            if analysis_data is not None:
-                payload = dict(analysis_data)
-                payload["analyzed_at"] = completed_at
-                self.analysis_repository.upsert(
-                    db=db,
-                    repository_id=repository_id,
-                    payload=payload,
-                    commit=False,
-                )
+            validated_analysis["analyzed_at"] = completed_at
+            self.analysis_repository.upsert(
+                db=db,
+                repository_id=repository_id,
+                payload=validated_analysis,
+                commit=False,
+            )
 
             db.commit()
         except HTTPException:
             raise
         except Exception as exc:
             logger.exception("Failed to persist analysis for repository %s", repository_id)
+            self._safe_remove_attempt_workspace(repository_id, attempt_id)
             self._fail_attempt(
                 db,
                 project_id,
@@ -372,6 +509,14 @@ class RepositoryService:
                 status_code=500,
                 detail="Repository processing failed.",
             ) from exc
+
+        # Now that this attempt owns the committed result, remove older sibling attempt dirs.
+        try:
+            RepositoryAcquirer(REPOSITORY_WORKSPACE_ROOT).cleanup_stale_attempts(
+                repository_id, keep_attempt_id=attempt_id
+            )
+        except (OSError, ValueError):
+            logger.warning("Could not prune stale attempt dirs for repository %s", repository_id)
 
         db.refresh(repository)
         return repository

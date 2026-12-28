@@ -30,11 +30,13 @@ class RepositoryProcessor:
         self,
         workspace_root,
         repository_id: int | None = None,
+        attempt_id: str | None = None,
         allow_local_paths: bool = REPOSITORY_ALLOW_LOCAL_PATHS,
         file_scanner: FileScanner | None = None,
     ):
         self.workspace_root = Path(workspace_root)
         self.repository_id = repository_id
+        self.attempt_id = attempt_id
 
         self.repository_acquirer = RepositoryAcquirer(
             self.workspace_root,
@@ -61,6 +63,8 @@ class RepositoryProcessor:
             kwargs["repository_id"] = self.repository_id
         if branch is not None and "branch" in params:
             kwargs["branch"] = branch
+        if self.attempt_id is not None and "attempt_id" in params:
+            kwargs["attempt_id"] = self.attempt_id
 
         if kwargs:
             return acquire_fn(repository_url, **kwargs)
